@@ -8,5 +8,6 @@
   "max_x": 42,
   "max_y": 110,
   "max_z": 36,
-  "priority": 10
+  "priority": 10,
+  "enabled": false
 }
