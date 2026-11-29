@@ -82,7 +82,7 @@ public final class ItemAbilityManager {
     private static void applySpeedBoost(ServerPlayerEntity player) {
         UUID boostId = UUID.randomUUID();
         Identifier modifierId = Identifier.of("skyblockrpg", "aote_speed_" + boostId.toString().replace("-", ""));
-        EntityAttributeInstance movement = player.getAttributeInstance(EntityAttributes.MOVEMENT_SPEED);
+        EntityAttributeInstance movement = player.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED);
         if (movement != null) {
             // Each cast adds +50% of base movement speed; unique IDs allow overlapping casts to stack.
             movement.addTemporaryModifier(new EntityAttributeModifier(modifierId, 0.5,
@@ -103,7 +103,7 @@ public final class ItemAbilityManager {
             Map.Entry<UUID, List<SpeedModifier>> entry = players.next();
             ServerPlayerEntity player = server.getPlayerManager().getPlayer(entry.getKey());
             if (player == null) { players.remove(); continue; }
-            EntityAttributeInstance movement = player.getAttributeInstance(EntityAttributes.MOVEMENT_SPEED);
+            EntityAttributeInstance movement = player.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED);
             Iterator<SpeedModifier> modifiers = entry.getValue().iterator();
             while (modifiers.hasNext()) {
                 SpeedModifier modifier = modifiers.next();
@@ -120,7 +120,7 @@ public final class ItemAbilityManager {
         if (player == null) return;
         List<SpeedModifier> modifiers = SPEED_MODIFIERS.remove(player.getUuid());
         if (modifiers == null) return;
-        EntityAttributeInstance movement = player.getAttributeInstance(EntityAttributes.MOVEMENT_SPEED);
+        EntityAttributeInstance movement = player.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED);
         if (movement != null) modifiers.forEach(modifier -> movement.removeModifier(modifier.id()));
     }
 
