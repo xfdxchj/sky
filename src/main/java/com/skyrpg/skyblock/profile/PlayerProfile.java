@@ -133,20 +133,26 @@ public final class PlayerProfile {
     public PlayerStats getStats() { return stats; }
 
     /** Maximum RPG Health derived from the shared stat pipeline. */
-    public double getMaxHealth() {
-        double value = getFinalStat(StatType.HEALTH);
+    public double getMaxHealth() { return getMaxHealth(false); }
+
+    public double getMaxHealth(boolean inEnd) {
+        double value = getFinalStat(StatType.HEALTH, inEnd);
         return Double.isFinite(value) ? Math.max(1.0, Math.min(1_000_000.0, value)) : 100.0;
     }
 
     /** Current RPG Health, always clamped to the currently derived maximum. */
-    public double getCurrentHealth() {
-        currentHealth = clampHealth(currentHealth, getMaxHealth());
+    public double getCurrentHealth() { return getCurrentHealth(false); }
+
+    public double getCurrentHealth(boolean inEnd) {
+        currentHealth = clampHealth(currentHealth, getMaxHealth(inEnd));
         return currentHealth;
     }
 
-    public boolean setCurrentHealth(double value) {
+    public boolean setCurrentHealth(double value) { return setCurrentHealth(value, false); }
+
+    public boolean setCurrentHealth(double value, boolean inEnd) {
         if (!Double.isFinite(value)) return false;
-        currentHealth = clampHealth(value, getMaxHealth());
+        currentHealth = clampHealth(value, getMaxHealth(inEnd));
         return true;
     }
 
@@ -236,8 +242,10 @@ public final class PlayerProfile {
      * Returns the current derived modifier snapshot from equipment, reforges,
      * accessory power, tuning, registered skill-level rewards and active persisted stat effects.
      */
-    public java.util.List<StatModifier> getStatModifiers() {
-        java.util.List<StatModifier> modifiers = new java.util.ArrayList<>(inventory.getStatModifiers());
+    public java.util.List<StatModifier> getStatModifiers() { return getStatModifiers(false); }
+
+    public java.util.List<StatModifier> getStatModifiers(boolean inEnd) {
+        java.util.List<StatModifier> modifiers = new java.util.ArrayList<>(inventory.getStatModifiers(inEnd));
 
         // Glacite Armor: Expert Miner is active only while all four exact
         // armor pieces are equipped. The bonus scales with the current Mining
@@ -301,8 +309,10 @@ public final class PlayerProfile {
         return statEffects.values().removeIf(effect -> effect.isExpired(gameTime));
     }
 
-    public double getFinalStat(StatType type) {
-        return stats.getFinal(type, getStatModifiers());
+    public double getFinalStat(StatType type) { return getFinalStat(type, false); }
+
+    public double getFinalStat(StatType type, boolean inEnd) {
+        return stats.getFinal(type, getStatModifiers(inEnd));
     }
 
     /** Calculates a stat using only the requested modifier source categories. */
