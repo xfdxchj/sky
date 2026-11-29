@@ -11,7 +11,7 @@ A single-player, Hypixel SkyBlock-inspired Fabric mod foundation.
 - [Integrated world save audit](docs/INTEGRATED_WORLD_SAVE_AUDIT.md): repository-level audit of the uploaded Hub + 10-region world save, coordinate layout, privacy hygiene and remaining compatibility checks.
 - [SkyBlock world and teleport architecture](docs/SKYBLOCK_WORLD_AND_TELEPORT_ARCHITECTURE.md): one integrated vanilla save with separated coordinate destinations and teleport-first navigation.
 - [World map reconstruction plan](docs/VS_WORLD_MAP_IMPLEMENTATION_PLAN.md): Private Island, Hub and later islands, updated for the teleport-first layout.
-- [Hub map intake and slicing](docs/HUB_MAP_INTAKE_AND_SLICING.md): direct 1.22 map compatibility audit and structure slicing workflow.
+- [Hub map intake and slicing](docs/HUB_MAP_INTAKE_AND_SLICING.md): legacy workflow for standalone NBT structures only; superseded for the integrated world save.
 - [Hub NBT audit](docs/HUB_COORDINATE_ALIGNMENT_AUDIT.md): verified NBT bounds, compatibility facts and the remaining safe-spawn inspection task.
 - [In-mod map runtime implementation](docs/MAP_RUNTIME_IMPLEMENTATION.md): opt-in in-JAR map resources and logical map registry foundation.
 - [Map assembly test plan](docs/MAP_ASSEMBLY_TEST_PLAN.md): map preflight, incremental placement, persistence and recovery acceptance.
