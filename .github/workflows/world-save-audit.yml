@@ -1,0 +1,51 @@
+name: Integrated World Save Audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      deep:
+        description: Decompress and inspect all stored chunk payloads
+        required: false
+        type: boolean
+        default: true
+  push:
+    paths:
+      - "worlds/integrated/**"
+      - "tools/inspect_world_save.py"
+      - ".github/workflows/world-save-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Audit world metadata and MCA allocation tables
+        run: |
+          python tools/inspect_world_save.py worlds/integrated --output reports/integrated_world_audit.json
+
+      - name: Deep audit chunk payloads
+        if: github.event_name != 'workflow_dispatch' || inputs.deep
+        run: |
+          python tools/inspect_world_save.py worlds/integrated --deep --output reports/integrated_world_audit_deep.json
+
+      - name: Upload audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integrated-world-save-audit
+          path: reports/
+          if-no-files-found: error
+          retention-days: 14
