@@ -1,0 +1,15 @@
+{
+  "id": "enchanted_ender_pearl",
+  "name": "Enchanted Ender Pearl",
+  "rarity": "UNCOMMON",
+  "type": "MATERIAL",
+  "max_stack_size": 64,
+  "stats": {},
+  "lore": [
+    "An enchanted Ender Pearl."
+  ],
+  "source_type": "hypixel-skyblock-wiki",
+  "source_url": "https://hypixelskyblock.minecraft.wiki/w/Enderman",
+  "source_checked": "2026-11-29",
+  "hypixel_item_id": "ENCHANTED_ENDER_PEARL"
+}
