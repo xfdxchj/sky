@@ -38,7 +38,7 @@ class NBTReader:
     def take(self, size: int) -> bytes:
         if size < 0 or self.pos + size > len(self.data):
             raise NBTError(f"Unexpected end at byte {self.pos}; need {size}")
-        value = self.data[self.pos:self.self.pos + size]
+        value = self.data[self.pos:self.pos + size]
         self.pos += size
         return value
 
@@ -279,7 +279,7 @@ def main() -> int:
     level = read_level_dat(world)
     regions = []
     for path in sorted(world.rglob("r.*.*.mca")):
-        if not REGION_RE.match(path.name): continue
+        if path.parent.name != "region" or not REGION_RE.match(path.name): continue
         try: regions.append({"ok": True, **inspect_region(path, world, args.deep)})
         except Exception as exc:
             regions.append({"ok": False, "file": str(path.relative_to(world)), "error": f"{type(exc).__name__}: {exc}"})
