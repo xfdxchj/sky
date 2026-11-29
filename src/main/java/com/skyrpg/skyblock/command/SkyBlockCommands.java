@@ -56,6 +56,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
+import net.minecraft.world.World;
 import net.minecraft.text.Text;
 
 import static net.minecraft.server.command.CommandManager.argument;
@@ -267,7 +268,7 @@ public final class SkyBlockCommands {
                     PlayerProfile profile = ProfileManager.get(player);
                     context.getSource().sendFeedback(() -> Text.literal("SkyBlock Stats (including equipped items)"), false);
                     for (StatType type : StatType.values()) {
-                        double value = profile.getFinalStat(type);
+                        double value = profile.getFinalStat(type, player.getServerWorld().getRegistryKey() == World.END);
                         if (value != 0) context.getSource().sendFeedback(
                                 () -> Text.literal(type.id() + ": " + String.format("%.2f", value)
                                         + " (base: " + String.format("%.2f", profile.getStats().getBase(type)) + ")"), false);
