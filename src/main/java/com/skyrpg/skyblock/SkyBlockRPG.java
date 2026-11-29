@@ -92,12 +92,12 @@ public final class SkyBlockRPG implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             MapAssemblyManager.tick(server);
             StatEffectManager.tick(server);
+            ItemAbilityManager.tick(server);
             for (net.minecraft.server.network.ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
                 RegionManager.tick(player);
                 PlayerHealthManager.tick(player);
                 PlayerHealthRegenManager.tick(player);
                 ManaManager.tick(player);
-                ItemAbilityManager.tick(server);
             }
         });
 
