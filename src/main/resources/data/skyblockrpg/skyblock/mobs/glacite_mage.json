@@ -1,0 +1,32 @@
+{
+  "id": "glacite_mage",
+  "name": "Glacite Mage",
+  "entity_type": "",
+  "spawn_entity_type": "minecraft:evoker",
+  "level": 177,
+  "health": 825000,
+  "damage": 2550,
+  "defense": 1000,
+  "coin_reward": 59,
+  "combat_xp_reward": 265,
+  "source_type": "hypixel-skyblock-wiki",
+  "source_url": "https://hypixelskyblock.minecraft.wiki/w/Glacite_Mage",
+  "retrieved_at": "2026-11-29",
+  "confidence": "Current wiki mob table stats and rewards; only Glacite Jewel is wired as a registered item drop in this initial import.",
+  "family_id": "glacite_mage",
+  "category": "hostile",
+  "mob_types": [
+    "glacial",
+    "humanoid"
+  ],
+  "area": "glacite_mineshafts",
+  "drops": [
+    {
+      "item_id": "glacite_jewel",
+      "min_count": 1,
+      "max_count": 1,
+      "chance": 0.04,
+      "drop_type": "item"
+    }
+  ]
+}
