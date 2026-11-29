@@ -1,6 +1,7 @@
 package com.skyrpg.skyblock.profile;
 
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.world.World;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -29,7 +30,7 @@ public final class PlayerHealthManager {
     /** A respawn starts at full RPG Health; the vanilla respawn flow remains authoritative. */
     public static void onRespawn(ServerPlayerEntity player) {
         PlayerProfile profile = ProfileManager.get(player);
-        profile.setCurrentHealth(profile.getMaxHealth());
+        profile.setCurrentHealth(profile.getMaxHealth(inEnd(player)), inEnd(player));
         ProfileManager.markChanged(player);
         applyProfileHealth(player, profile);
     }
@@ -42,8 +43,9 @@ public final class PlayerHealthManager {
      */
     public static void tick(ServerPlayerEntity player) {
         PlayerProfile profile = ProfileManager.get(player);
-        double maxRpg = profile.getMaxHealth();
-        double currentRpg = profile.getCurrentHealth();
+        boolean inEnd = inEnd(player);
+        double maxRpg = profile.getMaxHealth(inEnd);
+        double currentRpg = profile.getCurrentHealth(inEnd);
         float maxVanilla = Math.max(1.0F, player.getMaxHealth());
         float observedVanilla = clampVanilla(player.getHealth(), maxVanilla);
 
@@ -97,12 +99,17 @@ public final class PlayerHealthManager {
     }
 
     private static void applyProfileHealth(ServerPlayerEntity player, PlayerProfile profile) {
-        double maxRpg = profile.getMaxHealth();
-        double currentRpg = profile.getCurrentHealth();
+        boolean inEnd = inEnd(player);
+        double maxRpg = profile.getMaxHealth(inEnd);
+        double currentRpg = profile.getCurrentHealth(inEnd);
         float maxVanilla = Math.max(1.0F, player.getMaxHealth());
         float mapped = (float) (maxVanilla * currentRpg / maxRpg);
         player.setHealth(clampVanilla(mapped, maxVanilla));
         remember(player, profile);
+    }
+
+    private static boolean inEnd(ServerPlayerEntity player) {
+        return player.getServerWorld().getRegistryKey() == World.END;
     }
 
     private static float clampVanilla(float value, float maximum) {
@@ -112,8 +119,8 @@ public final class PlayerHealthManager {
 
     private static void remember(ServerPlayerEntity player, PlayerProfile profile) {
         STATES.put(player.getUuid(), new SyncState(
-                profile.getMaxHealth(),
-                profile.getCurrentHealth(),
+                profile.getMaxHealth(inEnd(player)),
+                profile.getCurrentHealth(inEnd(player)),
                 player.getMaxHealth(),
                 player.getHealth()
         ));
