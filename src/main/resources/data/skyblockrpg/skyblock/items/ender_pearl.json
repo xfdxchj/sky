@@ -1,0 +1,15 @@
+{
+  "id": "ender_pearl",
+  "name": "Ender Pearl",
+  "rarity": "COMMON",
+  "type": "MATERIAL",
+  "max_stack_size": 64,
+  "stats": {},
+  "lore": [
+    "A pearl dropped by Endermen."
+  ],
+  "source_type": "hypixel-skyblock-wiki",
+  "source_url": "https://hypixelskyblock.minecraft.wiki/w/Enderman",
+  "source_checked": "2026-11-29",
+  "hypixel_item_id": "ENDER_PEARL"
+}
