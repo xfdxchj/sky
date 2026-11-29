@@ -102,7 +102,7 @@ public final class GuiMenuManager {
 
     /** Region journal: shows registered areas and the player's persistent discovery state. */
     private static void openRegions(ServerPlayerEntity player, int page) {
-        var regions = RegionRegistry.all().stream()
+        var regions = RegionRegistry.all().stream().filter(RegionDefinition::enabled)
                 .sorted(java.util.Comparator.comparing(RegionDefinition::displayName, String.CASE_INSENSITIVE_ORDER))
                 .toList();
         var profile = ProfileManager.get(player);
