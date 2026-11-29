@@ -14,6 +14,7 @@ import com.skyrpg.skyblock.stats.StatEffectManager;
 import com.skyrpg.skyblock.skill.SkillRegistry;
 import com.skyrpg.skyblock.combat.MobRegistry;
 import com.skyrpg.skyblock.item.ItemRegistry;
+import com.skyrpg.skyblock.item.SkyBlockMenuItem;
 import com.skyrpg.skyblock.accessory.PowerRegistry;
 import com.skyrpg.skyblock.reforge.ReforgeRegistry;
 import com.skyrpg.skyblock.economy.ShopRegistry;
@@ -56,6 +57,7 @@ public final class SkyBlockRPG implements ModInitializer {
         SkyBlockConfig.load();
         SkillRegistry.registerBuiltins();
         SkyBlockGui.register();
+        SkyBlockMenuItem.registerUseCallback();
 
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, registryAccess, environment) -> SkyBlockCommands.register(dispatcher)
@@ -142,6 +144,7 @@ public final class SkyBlockRPG implements ModInitializer {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             var player = handler.getPlayer();
             var profile = ProfileManager.get(player);
+            SkyBlockMenuItem.ensurePresent(player);
             PlayerHealthManager.onJoin(player);
             PlayerHealthRegenManager.onJoin(player);
 
