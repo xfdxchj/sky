@@ -2,6 +2,7 @@ package com.skyrpg.skyblock.profile;
 
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.world.World;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -50,11 +51,12 @@ public final class PlayerHealthRegenManager {
         state.lastGameTime = gameTime;
 
         PlayerProfile profile = ProfileManager.get(player);
-        double currentHealth = profile.getCurrentHealth();
-        double maxHealth = profile.getMaxHealth();
+        boolean inEnd = world.getRegistryKey() == World.END;
+        double currentHealth = profile.getCurrentHealth(inEnd);
+        double maxHealth = profile.getMaxHealth(inEnd);
         if (currentHealth <= 0.0 || currentHealth >= maxHealth) return;
 
-        double regen = profile.getFinalStat(com.skyrpg.skyblock.stats.StatType.HEALTH_REGEN);
+        double regen = profile.getFinalStat(com.skyrpg.skyblock.stats.StatType.HEALTH_REGEN, inEnd);
         if (!Double.isFinite(regen) || regen <= 0.0) return;
         regen = Math.min(regen, MAX_REGEN_STAT);
 
@@ -67,7 +69,7 @@ public final class PlayerHealthRegenManager {
         double nextHealth = Math.min(maxHealth, currentHealth + heal);
         if (nextHealth <= currentHealth) return;
 
-        if (profile.setCurrentHealth(nextHealth)) {
+        if (profile.setCurrentHealth(nextHealth, inEnd)) {
             ProfileManager.markChanged(player);
             PlayerHealthManager.syncFromProfile(player, profile);
         }
