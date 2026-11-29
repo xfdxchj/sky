@@ -1,0 +1,32 @@
+{
+  "id": "glacite_mutt",
+  "name": "Glacite Mutt",
+  "entity_type": "",
+  "spawn_entity_type": "minecraft:wolf",
+  "level": 173,
+  "health": 750000,
+  "damage": 2500,
+  "defense": 1000,
+  "coin_reward": 57,
+  "combat_xp_reward": 259,
+  "source_type": "hypixel-skyblock-wiki",
+  "source_url": "https://hypixelskyblock.minecraft.wiki/w/Glacite_Mutt",
+  "retrieved_at": "2026-11-29",
+  "confidence": "Current wiki mob table stats and rewards; only Glacite Jewel is wired as a registered item drop in this initial import.",
+  "family_id": "glacite_mutt",
+  "category": "hostile",
+  "mob_types": [
+    "glacial",
+    "animal"
+  ],
+  "area": "glacite_mineshafts",
+  "drops": [
+    {
+      "item_id": "glacite_jewel",
+      "min_count": 1,
+      "max_count": 1,
+      "chance": 0.04,
+      "drop_type": "item"
+    }
+  ]
+}
