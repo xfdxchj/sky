@@ -109,7 +109,7 @@ public final class PlayerHealthManager {
     }
 
     private static boolean inEnd(ServerPlayerEntity player) {
-        return player.getServerWorld().getRegistryKey() == World.END;
+        return player.getServerWorld().getRegistryKey().equals(World.END);
     }
 
     private static float clampVanilla(float value, float maximum) {
