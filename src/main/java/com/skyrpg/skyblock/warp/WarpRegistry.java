@@ -31,7 +31,8 @@ public final class WarpRegistry {
                         required(json, "id"), optional(json, "name", required(json, "id")),
                         required(json, "dimension"), number(json, "x"), number(json, "y"), number(json, "z"),
                         (float) optionalNumber(json, "yaw", 0), (float) optionalNumber(json, "pitch", 0),
-                        optional(json, "required_region_id", ""), optional(json, "description", ""));
+                        optional(json, "required_region_id", ""), optional(json, "description", ""),
+                        !json.has("enabled") || json.get("enabled").getAsBoolean());
                 if (!warp.requiredRegionId().isBlank() && RegionRegistry.get(warp.requiredRegionId()).isEmpty())
                     throw new IllegalArgumentException("Unknown required region: " + warp.requiredRegionId());
                 String key = warp.id().toLowerCase(Locale.ROOT);
