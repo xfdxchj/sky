@@ -144,7 +144,9 @@ public final class SkyBlockRPG implements ModInitializer {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             var player = handler.getPlayer();
             var profile = ProfileManager.get(player);
-            SkyBlockMenuItem.ensurePresent(player);
+            if (SkyBlockWorldResolver.resolve(server) != null) {
+                SkyBlockMenuItem.ensurePresent(player);
+            }
             PlayerHealthManager.onJoin(player);
             PlayerHealthRegenManager.onJoin(player);
 
