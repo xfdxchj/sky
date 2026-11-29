@@ -20,8 +20,12 @@ The world was committed as 205 files. The commit includes:
 
 The binary `level.dat` and MCA chunk payloads have not yet been decoded in this
 repository-level review. The committed player statistics and advancements JSON
-both contain `DataVersion: 2584`; this is auxiliary player-data metadata, not a
-verified `level.dat` or chunk DataVersion. `WorldDownloader.txt` records a last-save
+both contain `DataVersion: 2584`, which maps to Java Edition 1.16.4; the 1.21.1
+target is DataVersion 3955. This is auxiliary player-data metadata, not a
+verified `level.dat` or chunk DataVersion. It is a strong warning that the save
+may originate from an older 1.16.4-era world, but must not be presented as a
+confirmed world version until `level.dat` and chunks are scanned. [Data version
+reference](https://minecraft.wiki/w/Data_version). `WorldDownloader.txt` records a last-save
 timestamp of 2022-10-14. These are clues that the source world may be substantially
 older than the 1.21.1 target, but the exact world version must be read from
 `level.dat` and the chunks. Therefore the exact Minecraft DataVersion, game version,
