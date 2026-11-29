@@ -9,8 +9,8 @@ current main head at the time of this audit).
 The world was committed as 205 files. The commit includes:
 
 - `level.dat` and `level.dat_old`;
-- 149? region files under `region/` (see the committed file tree for the exact list);
-- four POI region files;
+- 135 MCA region files under `region/`;
+- four POI region files (not terrain-region files);
 - Overworld `data/` files, map data `map_0.dat` through `map_48.dat`;
 - `DIM-1/data/` and `DIM1/data/`;
 - one `playerdata/<uuid>.dat`, one stats JSON and one advancements JSON;
@@ -19,7 +19,12 @@ The world was committed as 205 files. The commit includes:
 - `WorldDownloader.txt`.
 
 The binary `level.dat` and MCA chunk payloads have not yet been decoded in this
-repository-level review. Therefore the exact Minecraft DataVersion, game version,
+repository-level review. The committed player statistics and advancements JSON
+both contain `DataVersion: 2584`; this is auxiliary player-data metadata, not a
+verified `level.dat` or chunk DataVersion. `WorldDownloader.txt` records a last-save
+timestamp of 2022-10-14. These are clues that the source world may be substantially
+older than the 1.21.1 target, but the exact world version must be read from
+`level.dat` and the chunks. Therefore the exact Minecraft DataVersion, game version,
 world spawn, generator settings, block palette compatibility and per-chunk height
 ranges remain **unverified**. Do not treat the presence of `level.dat` as proof of
 1.21.1 compatibility.
@@ -88,10 +93,24 @@ The existing NBT structure-slicing / in-JAR community-map packaging workflow is
 not the correct delivery path for this integrated save. Keep it for standalone
 structure assets only; do not run it to rebuild or relocate this world.
 
+## Read-only scanner added
+
+The repository now includes `tools/inspect_world_save.py`. Run it from the repository
+root in PowerShell:
+
+```powershell
+python tools/inspect_world_save.py worlds/integrated --output reports/integrated_world_audit.json
+python tools/inspect_world_save.py worlds/integrated --deep --output reports/integrated_world_audit_deep.json
+```
+
+The default pass reads `level.dat` and MCA location tables. The optional `--deep`
+pass decompresses every stored chunk and inspects chunk DataVersion/status, section
+heights, block-entity/entity counts and block palettes. It is read-only. The script
+has been committed but has not yet been run against the 248 MB save in this session.
+
 ## Required next audit
 
-Run a read-only world-save scanner against the checked-out `worlds/integrated/`
-directory and record:
+Run the scanner against the checked-out `worlds/integrated/` directory and record:
 
 - `level.dat` DataVersion, version name/id, world spawn and dimension/generator
   metadata;
