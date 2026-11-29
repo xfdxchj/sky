@@ -419,6 +419,10 @@ public final class PlayerInventory {
         boolean hasReferenceFormat = nbt.contains("inventoryRefs", NbtElement.LIST_TYPE)
                 || nbt.contains("equipmentRefs", NbtElement.COMPOUND_TYPE)
                 || nbt.contains("accessoryRefs", NbtElement.LIST_TYPE);
+        if (storedVersion >= FORMAT_VERSION && !hasReferenceFormat) {
+            inventory.quarantine(nbt, "missing_instance_container_references");
+            return inventory;
+        }
 
         if (nbt.contains("instances", NbtElement.LIST_TYPE)) {
             NbtList stored = nbt.getList("instances", NbtElement.COMPOUND_TYPE);
