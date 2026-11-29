@@ -20,10 +20,9 @@ See [Integrated World Save Audit](INTEGRATED_WORLD_SAVE_AUDIT.md) and
   coordinate gaps.
 - Do not slice/paste the integrated world into a new void world.
 - Do not regenerate or overwrite existing map chunks.
-- Keep a backup before any DataFixer/world upgrade.
-- First-join Hub routing is enabled only after world identification, version
-  compatibility and a measured safe Hub spawn are verified.
-- Private-island allocation must be checked against actual occupied chunks.
+- No separate conversion step is part of the workflow; the owner confirms direct opening in Minecraft 1.21.1. Test on a working copy.
+- First-join Hub routing is enabled only after an operator explicitly marks the Overworld with `/skyblock hub enable-world` and records a safe landing with `/skyblock hub setspawn`.
+- The eleven scanned public-map cluster envelopes are reserved across the full build height by `IntegratedWorldMapBounds`; private-island allocation rejects overlap with these reservations.
 
 ## Separate structure assets
 
@@ -41,24 +40,29 @@ redistribution permission is confirmed:
 
 Do not use that build flag as a way to rebuild the integrated world.
 
-## Required runtime work
+## Completed runtime integration
 
-1. Read-only audit `level.dat`, MCA headers and chunk NBT.
-2. Add explicit integrated-world identification/validation; do not rely only on
-   the biome at `(0,64,0)`.
-3. Measure Hub safe spawn, bounds, POIs, portals and NPC locations.
-4. Register exact destination bounds and safe landings in the existing registries.
-5. Route every portal/NPC/menu/quest travel action through WarpManager.
-6. Reconcile private-island allocation bounds with the occupied integrated map.
-7. Verify in Minecraft 1.21.1, preserving a backup of the original map.
+- Added persistent explicit world opt-in: `/skyblock hub enable-world` and `/skyblock hub disable-world`.
+- Updated `SkyBlockWorldResolver` to accept that marker while preserving the original void-preset fallback.
+- Removed Hub spawn routing's dependency on `MapRegistry` and `MapWorldData` assembly; Hub spawn is now saved directly in the integrated Overworld.
+- Hub POI anchor and NPC placement now use real positions in the marked world instead of the old assembled-map rectangle.
+- Added `IntegratedWorldMapBounds` from the eleven chunk-derived map-cluster envelopes. Private island creation now rejects overlap with these public map reservations.
+- `WarpManager` automatically benefits from the updated resolver; no production warp is enabled by this change because safe destination landing points have not yet been measured.
 
-## Current verification status
+## Audit evidence
 
-The repository confirms that `worlds/integrated/` contains `level.dat`,
-`level.dat_old`, region/POI files and the supplied destination region clusters.
-The exact DataVersion, actual chunk bounds, safe spawn, block/entity contents and
-1.21.1 in-game compatibility have not yet been independently verified. Do not
-claim map compatibility or enable production warps until those checks pass.
+The GitHub Actions audit run [46278690923](https://github.com/xfdxchj/sky/actions/runs/46278690923) completed successfully and uploaded both shallow and deep reports. It scanned 135/135 Overworld region files and 60,188 occupied chunk locations; 60,183 chunk payloads parsed, while five entries need targeted inspection. The eleven separated map-cluster envelopes are recorded in [Integrated World Save Audit](INTEGRATED_WORLD_SAVE_AUDIT.md).
+
+The repository copy's `level.dat` reports DataVersion 2584 / 1.16.4. The owner confirms the save opens directly in Minecraft 1.21.1; this project does not require a separate map conversion pipeline. The scanner's five flagged chunks and the actual in-game safe landing positions remain to be checked.
+
+## Remaining runtime work
+
+1. In the integrated save, run `/skyblock hub enable-world` as an operator.
+2. Stand at the real Hub entrance and run `/skyblock hub setspawn`.
+3. Measure and register each destination's actual safe landing and unlock rules before enabling its warp.
+4. Record Hub POI anchors in-world before placing service NPCs.
+5. Test first join, rejoin-to-Hub, Hub return, warps, explicit island creation and island return in Minecraft 1.21.1.
+6. Inspect the five flagged chunk entries without modifying the original save.
 
 The older Hub NBT slicing pipeline remains useful for isolated structure assets,
 but its tests do not validate the integrated world save.
