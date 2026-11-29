@@ -1,0 +1,24 @@
+{
+  "id": "glacite_boots",
+  "name": "Glacite Boots",
+  "rarity": "EPIC",
+  "type": "ARMOR",
+  "max_stack_size": 1,
+  "equipment_slot": "boots",
+  "stats": {
+    "defense": 70,
+    "true_defense": 5,
+    "speed": 10,
+    "mining_speed": 10,
+    "mining_fortune": 5
+  },
+  "lore": [
+    "Glacite Armor piece.",
+    "Expert Miner: full set grants +2 Mining Speed per Mining level."
+  ],
+  "reforgeable": true,
+  "source_type": "hypixel-skyblock-wiki",
+  "source_url": "https://hypixelskyblock.minecraft.wiki/w/Glacite_Armor",
+  "source_checked": "2026-11-29",
+  "hypixel_item_id": "GLACITE_BOOTS"
+}
