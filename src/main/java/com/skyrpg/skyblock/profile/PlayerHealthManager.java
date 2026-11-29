@@ -71,7 +71,7 @@ public final class PlayerHealthManager {
             double ratio = observedVanilla / maxVanilla;
             double nextRpg = Math.max(0.0, Math.min(maxRpg, ratio * maxRpg));
             if (Math.abs(nextRpg - currentRpg) > EPSILON) {
-                profile.setCurrentHealth(nextRpg);
+                profile.setCurrentHealth(nextRpg, inEnd);
                 ProfileManager.markChanged(player);
             }
             remember(player, profile);
