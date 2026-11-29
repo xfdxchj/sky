@@ -24,6 +24,7 @@ public final class WarpManager {
 
         WarpDefinition warp = WarpRegistry.get(warpId).orElse(null);
         if (warp == null) return fail("Unknown warp: " + warpId);
+        if (!warp.enabled()) return fail("This destination is not available yet.");
         if (!warp.requiredRegionId().isBlank()
                 && !ProfileManager.get(player).hasDiscoveredRegion(warp.requiredRegionId()))
             return fail("Warp locked. Discover region '" + warp.requiredRegionId() + "' first.");
