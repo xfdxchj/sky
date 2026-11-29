@@ -218,7 +218,7 @@ public final class SkyBlockWorldData extends PersistentState {
             list.add(entry);
         }
         nbt.put("profiles", list);
-        nbt.putInt("dataVersion", 11);
+        nbt.putInt("dataVersion", 12);
         return nbt;
     }
 }
