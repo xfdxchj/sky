@@ -1,6 +1,6 @@
 # P2-01 ItemInstance 测试计划
 
-> 状态：P2-01A、P2-01B 编解码器与纯迁移基础已提交。P2-01C 首批已将逻辑背包普通物品堆叠改为 ItemInstance 存储，并接入 PlayerInventory NBT；构建与游戏测试待 CI/本地验证。装备槽和 Accessory Bag 仍是旧 ID 引用，尚未完成全容器实例引用迁移。
+> 状态：P2-01A、P2-01B 已提交。P2-01C 已将背包、装备槽和 Accessory Bag 统一迁移为 ItemInstance UUID 引用；Reforge 随实例保存，旧 ID 视图仅作为兼容输出。最新构建与游戏内持久化测试仍待 CI/本地验证。
 
 ## A. 实例身份与状态（P2-01A）
 
@@ -44,20 +44,22 @@
 ## D. 活动档案接入（P2-01C，部分实现）
 
 1. 缺少新字段的 schema 10 及更早档案均可加载。
-2. 迁移后的档案重新保存后，旧格式不再被重复导入。
-3. 同一档案保存、重载多次后 instanceId 稳定，不重复生成实例 ID。
-4. 备份恢复与版本回滚不丢失 quarantine 和 legacyExtensions。
-5. Core-only 与 Core + Life Skills 均能加载旧档案并正常保存。
+2. 旧 items、equipment、reforges、accessoryBag 在首次加载时转换为实例和 UUID 容器引用。
+3. 新格式保存/重载后 instanceId 稳定，不重复生成实例 ID。
+4. 未知旧字段保存在 legacyExtensions；非法/孤立实例和引用进入 quarantine。
+5. 备份恢复与版本回滚不丢失 quarantine 和 legacyExtensions。
+6. Core-only 与 Core + Life Skills 均能加载旧档案并正常保存。
 
-## E. Inventory 原子操作（P2-01C，背包堆叠首批实现）
+## E. Inventory 原子操作（P2-01C，代码已接入，待验证）
 
 1. 添加/移除普通堆叠时容量和数量正确。
-2. 背包满时装备替换失败，原装备和待装备物品均保留。
-3. 装备成功时物品从背包移至槽位，实例 ID 不变。
-4. 卸下失败时装备槽保持不变。
-5. Accessory Bag 放入/取出失败不丢失物品；重复饰品仍按现有升级线规则计算。
-6. Reforge 只跟随目标实例，不会因同槽位替换污染新装备。
+2. 装备替换时先从背包移出目标，再把旧装备按原 UUID 放回；失败时恢复完整快照。
+3. count=1 装备移动时 UUID 不变；堆叠拆出一件时余量保留原 UUID，新装备获得新 UUID。
+4. 卸下失败时装备槽保持不变；成功时实例 UUID 不变。
+5. Accessory Bag 放入/取出保留 UUID；重复饰品仍按现有升级线规则计算。
+6. Reforge 只保存在装备实例上，不会因同槽位替换污染新装备。
 7. 任何失败操作前后物品总量、实例 ID 集合和容器引用保持不变。
+8. 新格式每个实例必须且只能被一个容器引用；重复、非法和孤立引用进入 quarantine。
 
 ## F. API 回归（P2-01C/D）
 
