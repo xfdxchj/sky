@@ -1,5 +1,13 @@
 # Hub Modern 地图接入与切片作业
 
+> **状态说明（2026-11-29）：** 本文原本描述 Hub NBT 切片导入流程。用户现已提交
+> `worlds/integrated/` 完整世界存档，其中 Hub 和 10 个公共区域位于同一个
+> Overworld 的远距离坐标位置，并通过传送连接。**不要对 integrated save 使用本文的
+> 切片/搬运流程。** 本文只继续适用于独立 NBT 结构资产。生产地图接入以
+> [Integrated World Save Audit](INTEGRATED_WORLD_SAVE_AUDIT.md) 和
+> [SkyBlock World and Teleport Architecture](SKYBLOCK_WORLD_AND_TELEPORT_ARCHITECTURE.md)
+> 为准。
+
 ## 0. 当前自动切片工具
 
 已新增 [Hub NBT 切片器说明](HUB_MAP_SLICER.md) 与 `tools/slice_structure_nbt.py`。
