@@ -4,7 +4,7 @@ package com.skyrpg.skyblock.warp;
 public record WarpDefinition(
         String id, String displayName, String dimension,
         double x, double y, double z, float yaw, float pitch,
-        String requiredRegionId, String description) {
+        String requiredRegionId, String description, boolean enabled) {
 
     public WarpDefinition {
         if (id == null || id.isBlank()) throw new IllegalArgumentException("Warp id cannot be blank");
