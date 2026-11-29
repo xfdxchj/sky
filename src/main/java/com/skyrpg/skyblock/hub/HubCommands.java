@@ -1,13 +1,12 @@
 package com.skyrpg.skyblock.hub;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
-import com.skyrpg.skyblock.map.MapDefinition;
-import com.skyrpg.skyblock.map.MapRegistry;
-import com.skyrpg.skyblock.map.MapWorldData;
 import com.skyrpg.skyblock.world.SkyBlockWorldResolver;
+import com.skyrpg.skyblock.world.IntegratedWorldMarkerData;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 
 import java.util.Comparator;
 
@@ -21,8 +20,8 @@ public final class HubCommands {
         return literal("hub")
                 .executes(context -> {
                     var server = context.getSource().getServer();
-                    context.getSource().sendFeedback(() -> Text.literal("Hub | Map: "
-                            + (MapRegistry.get("hub").isPresent() ? "loaded" : "not loaded")
+                    context.getSource().sendFeedback(() -> Text.literal("Hub | Integrated world marker: "
+                            + (IntegratedWorldMarkerData.get(server).isEnabled() ? "enabled" : "disabled")
                             + " | Points of interest: " + HubRegistry.all().size()
                             + " | Runtime anchors: " + HubPoiWorldData.get(server).all().size()
                             + " | Spawn: " + (HubWorldData.get(server).getSpawn() != null ? "configured" : "not configured")), false);
@@ -30,17 +29,33 @@ public final class HubCommands {
                 })
                 .then(literal("status").executes(context -> {
                     var source = context.getSource();
-                    var map = MapRegistry.get("hub").orElse(null);
-                    var record = MapWorldData.get(source.getServer()).get("hub");
-                    source.sendFeedback(() -> Text.literal("Hub map resource: " + (map == null ? "MISSING" :
-                            map.sizeX() + "x" + map.sizeY() + "x" + map.sizeZ() + " / " + map.slices().size() + " slices")), false);
-                    source.sendFeedback(() -> Text.literal("Assembly: " + (record == null ? "NOT STARTED" : record.status()
-                            + " | origin " + record.originX() + " " + record.originY() + " " + record.originZ())), false);
-                    source.sendFeedback(() -> Text.literal("Safe spawn: " +
-                            (HubWorldData.get(source.getServer()).getSpawn() != null ? "CONFIGURED" : "NOT CONFIGURED")), false);
+                    source.sendFeedback(() -> Text.literal("Integrated world marker: "
+                            + (IntegratedWorldMarkerData.get(source.getServer()).isEnabled() ? "ENABLED" : "DISABLED")), false);
+                    source.sendFeedback(() -> Text.literal("Safe spawn: "
+                            + (HubWorldData.get(source.getServer()).getSpawn() != null ? "CONFIGURED" : "NOT CONFIGURED")), false);
                     source.sendFeedback(() -> Text.literal("Measured POI anchors: " + HubPoiWorldData.get(source.getServer()).all().size()
                             + " / " + HubRegistry.all().size()), false);
-                    source.sendFeedback(() -> Text.literal("First-join/rejoin routing activates only when the map is COMPLETE and a safe spawn is saved."), false);
+                    source.sendFeedback(() -> Text.literal("First-join/rejoin routing activates only in a marked SkyBlock world with a saved safe Hub spawn."), false);
+                    return 1;
+                }))
+                .then(literal("enable-world").requires(source -> source.hasPermissionLevel(2)).executes(context -> {
+                    var player = context.getSource().getPlayerOrThrow();
+                    if (!World.OVERWORLD.equals(player.getServerWorld().getRegistryKey())) {
+                        context.getSource().sendError(Text.literal("Run this command while standing in the integrated save's Overworld."));
+                        return 0;
+                    }
+                    IntegratedWorldMarkerData.get(player.getServer()).setEnabled(true);
+                    context.getSource().sendFeedback(() -> Text.literal("This Overworld is now explicitly marked as the SkyBlock RPG world. Ordinary worlds are not marked automatically."), false);
+                    return 1;
+                }))
+                .then(literal("disable-world").requires(source -> source.hasPermissionLevel(2)).executes(context -> {
+                    var player = context.getSource().getPlayerOrThrow();
+                    if (!World.OVERWORLD.equals(player.getServerWorld().getRegistryKey())) {
+                        context.getSource().sendError(Text.literal("Run this command in the Overworld."));
+                        return 0;
+                    }
+                    IntegratedWorldMarkerData.get(player.getServer()).setEnabled(false);
+                    context.getSource().sendFeedback(() -> Text.literal("The integrated SkyBlock world marker has been disabled."), false);
                     return 1;
                 }))
                 .then(literal("setspawn").requires(source -> source.hasPermissionLevel(2)).executes(context -> {
@@ -63,25 +78,13 @@ public final class HubCommands {
                                         context.getSource().sendError(Text.literal("Unknown Hub POI: " + poiId));
                                         return 0;
                                     }
-                                    MapDefinition map = MapRegistry.get("hub").orElse(null);
-                                    MapWorldData.Record record = MapWorldData.get(player.getServer()).get("hub");
-                                    if (map == null || record == null || record.status() != MapWorldData.Status.COMPLETE) {
-                                        context.getSource().sendError(Text.literal("Hub map must be fully assembled before recording POI anchors."));
-                                        return 0;
-                                    }
                                     String dimension = player.getServerWorld().getRegistryKey().getValue().toString();
                                     if (!SkyBlockWorldResolver.isSkyBlockWorld(player.getServerWorld())
-                                            || !dimension.equals(record.dimension()) || !dimension.equals(poi.dimension())) {
-                                        context.getSource().sendError(Text.literal("Stand inside the Hub map in its configured SkyBlock dimension."));
+                                            || !dimension.equals(poi.dimension())) {
+                                        context.getSource().sendError(Text.literal("Stand at the real POI inside the marked SkyBlock Overworld."));
                                         return 0;
                                     }
                                     BlockPos pos = player.getBlockPos();
-                                    if (pos.getX() < record.originX() || pos.getX() >= (long) record.originX() + map.sizeX()
-                                            || pos.getY() < record.originY() || pos.getY() >= (long) record.originY() + map.sizeY()
-                                            || pos.getZ() < record.originZ() || pos.getZ() >= (long) record.originZ() + map.sizeZ()) {
-                                        context.getSource().sendError(Text.literal("Your position is outside the assembled Hub map bounds."));
-                                        return 0;
-                                    }
                                     var world = player.getServerWorld();
                                     if (!world.getBlockState(pos.down()).isSolidBlock(world, pos.down())
                                             || !world.getBlockState(pos).isAir() || !world.getBlockState(pos.up()).isAir()) {
