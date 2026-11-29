@@ -14,6 +14,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
+import net.minecraft.world.World;
 
 /** Server-authoritative SkyBlock melee combat. */
 public final class CombatManager {
@@ -56,12 +57,13 @@ public final class CombatManager {
         ItemDefinition weapon = ItemRegistry.get(weaponId).orElse(null);
         if (weapon == null) return false;
 
-        double weaponDamage = profile.getFinalStat(StatType.DAMAGE);
-        double critChance = CombatMath.critChance(profile.getFinalStat(StatType.CRIT_CHANCE));
+        boolean inEnd = world.getRegistryKey() == World.END;
+        double weaponDamage = profile.getFinalStat(StatType.DAMAGE, inEnd);
+        double critChance = CombatMath.critChance(profile.getFinalStat(StatType.CRIT_CHANCE, inEnd));
         boolean critical = world.getRandom().nextDouble() * 100.0 < critChance;
         MobDefinition mob = MobRegistry.get(target);
         double calculatedDamage = CombatMath.calculateDamage(weaponDamage,
-                profile.getFinalStat(StatType.STRENGTH), profile.getFinalStat(StatType.CRIT_DAMAGE),
+                profile.getFinalStat(StatType.STRENGTH, inEnd), profile.getFinalStat(StatType.CRIT_DAMAGE, inEnd),
                 mob.defense(), critical);
         double safeDamage = Math.min(calculatedDamage, MAX_MINECRAFT_DAMAGE);
 
