@@ -1,124 +1,155 @@
 # SkyBlock World and Teleport Architecture
 
-## Decision
+## Current world model: one integrated vanilla save
 
-The project will use a **single dedicated SkyBlock save/world preset with void terrain**, and model Hub, public islands, adventure areas, and private islands as separate playable destinations connected by the existing warp/portal systems.
+The project now has a user-provided integrated world save at `worlds/integrated/`.
+It contains Hub and the public destinations at separated coordinates in one
+Minecraft Overworld. This replaces the earlier plan to reconstruct the world by
+placing each public island at a new project-selected origin in a generated void
+world.
 
-This is a teleport-first game world, not one continuous overworld map. Players should not need to walk from Hub to Gold Mine, Spider's Den, The End, or every other destination. Each destination is installed as its own map area and entered through a warp, portal, NPC, menu, or quest unlock.
+The map is an ordinary Minecraft save and must remain independently openable
+without the mod. The mod is installed alongside it and supplies SkyBlock gameplay,
+not the terrain itself.
 
-The existing RegionRegistry, WarpRegistry/WarpManager, ConnectionRegistry, StructureRegistry, MapRegistry, and NPC/quest systems remain the shared Core infrastructure. Do not create parallel managers for these features.
+See [Integrated World Save Audit](INTEGRATED_WORLD_SAVE_AUDIT.md) for what has
+been confirmed and what still requires binary/in-game inspection.
 
-## World layout model
+## Coordinate layout
 
-### One SkyBlock world, many separated map areas
+The supplied coordinates are the destination reference points inside the same
+world. They must be preserved; they are not origins for separate dimensions or
+separate save files.
 
-- The selected `skyblockrpg:skyblock` world preset supplies the void-based SkyBlock world. It is not ordinary Overworld terrain.
-- Hub and each public destination receive a project-controlled placement origin inside this void world.
-- A map's placement origin is an internal destination anchor, not a recovered coordinate from Hypixel's source world.
-- Players move between destinations through WarpManager. Physical roads/bridges are only built when they are part of the intended local map design, not as mandatory connections between every island.
-- Public destination areas must have non-overlapping bounds and safe landing points.
-- The private-island allocator reserves a separate coordinate area in this same SkyBlock world. Each player's island remains independently protected and persistent.
-- Do not use the Nether or End as accidental storage dimensions for public maps; their vanilla behavior should not be part of the SkyBlock destination graph unless a later design explicitly requires it.
+| Destination | X | Z | Entry / progression |
+|---|---:|---:|---|
+| Hub | 0 | 0 | First join |
+| Gold Mine | 10000 | 10000 | Hub warp / portal |
+| Deep Caverns | 20000 | 10000 | Gold Mine / warp |
+| Dwarven Mines | 30000 | 10000 | Unlock + warp |
+| Crystal Hollows | 40000 | 10000 | Unlock + warp |
+| The Park | 10000 | 20000 | Hub warp / portal |
+| Spider's Den | 20000 | 20000 | Hub warp / portal |
+| The End | 30000 | 20000 | Hub warp / portal |
+| Crimson Isle | 40000 | 20000 | Unlock + warp |
+| Farming Islands | 10000 | 30000 | Hub warp / portal |
+| Dungeon Hub | 20000 | 30000 | Hub warp / portal |
 
-This keeps runtime simple: one server world, multiple map regions, and teleport destinations. It avoids dynamic per-player dimension registration and avoids having to reproduce Hypixel's original global coordinate layout.
+These coordinates are references supplied for the integrated save. They are not
+verified safe landing points or full region bounds. Exact bounds, ground height,
+safe spawn position and facing direction must be measured from actual chunks
+before enabling player-facing warps.
 
-### Destination graph
+MCA region coordinates are `floor(X / 512)` and `floor(Z / 512)`; the
+repository's committed region filenames show occupied clusters around the
+supplied anchors. That is a useful consistency check, not a substitute for
+decoding chunk NBT.
 
-Initial logical destinations:
+## Runtime model
 
-| Destination | Role | Entry |
-|---|---|---|
-| Hub | Public social/service center; first join destination | World spawn |
-| Private Island | Per-player persistent build/home area | Hub menu/NPC/portal; explicit create action if absent |
-| Gold Mine | Mining progression | Hub warp/portal |
-| Deep Caverns | Mining progression | Gold Mine / warp |
-| Farming Islands | Farming progression | Hub warp |
-| The Park | Foraging progression | Hub warp |
-| Spider's Den | Combat progression | Hub warp |
-| The End | Combat progression | Hub warp |
-| Dwarven Mines | Mining progression | Unlock + warp |
-| Dungeon Hub | Dungeon entry lobby | Hub warp; dungeon extension owns dungeon gameplay |
-| Other maps | Future content | Locked/hidden until implemented |
-
-The table describes the navigation model, not a claim that all listed maps are already integrated.
+- One active integrated Overworld contains all public map destinations.
+- Players move between destinations by teleportation through the existing
+  `WarpManager`; the large coordinate gaps are intentional and are not meant
+  to be walked.
+- Keep the existing RegionRegistry, WarpRegistry/WarpManager, ConnectionRegistry,
+  NPC/quest systems and destination metadata. Do not create parallel managers.
+- Destination records must include id, dimension, actual bounds, safe landing
+  XYZ, yaw/pitch, unlock state and map provenance.
+- A warp is enabled only after its destination's bounds and safe landing point
+  have been measured and validated.
+- Never teleport to an arbitrary destination origin or guessed Y coordinate.
+- Do not create one dimension or one save per region. Do not slice/paste these
+  regions into a new void world.
+- Nether/End dimensions should only be used if the save audit confirms they
+  contain intended content and the gameplay design explicitly uses them.
 
 ## Player flow
 
-1. A new player enters the SkyBlock world at the Hub spawn.
+1. A new player enters the integrated world at the measured Hub spawn.
 2. The player remains in Hub until choosing another destination.
-3. The player can use Hub NPCs, portals, or the SkyBlock menu to travel.
-4. Choosing Private Island:
-   - If no island exists, show a clear Create Private Island action.
-   - Only the explicit action creates the island.
-   - On successful creation, teleport the player to its safe spawn.
-   - If an island already exists, teleport to the saved island.
-5. Rejoining the world returns the player to Hub, not automatically to the private island.
-6. A Hub menu/NPC/portal always allows return to the existing private island.
-7. Warp to an unavailable/unbuilt destination must show a locked/not-yet-available message; never teleport to an empty guessed coordinate.
+3. Portals, NPCs, menu entries and quests all route through the same WarpManager.
+4. Unbuilt or unavailable destinations remain locked/hidden; never teleport to
+   an empty guessed coordinate.
+5. Private Island is separate from the public destination layout:
+   - if no island exists, show an explicit Create Private Island action;
+   - only that action allocates/creates the island;
+   - if one exists, teleport to its saved spawn;
+   - rejoining returns to Hub, not automatically to the private island;
+   - a Hub menu/NPC/portal allows return to the existing island.
+6. The private-island allocator must reserve a verified empty area that does not
+   overlap any occupied chunks or protected map bounds in the integrated save.
+   Its current old grid coordinates must not be assumed safe without checking.
 
-## Map asset placement
+## World identification
 
-The source-world absolute coordinates of a community NBT are not required to place it in this architecture.
+The old resolver's assumption that the SkyBlock world can be recognized only
+because `(0,64,0)` has the `minecraft:the_void` biome is no longer sufficient.
+The integrated save may have a non-void Hub surface at that location.
 
-For each map asset, the project only needs:
-- verified source/version/provenance and redistribution permission status;
-- NBT dimensions and compatibility audit;
-- a project-controlled target origin in the SkyBlock void world;
-- a safe landing block and facing direction identified from the actual structure preview;
-- logical regions, warps, NPCs and other runtime interactions.
+Use an explicit and stable identification mechanism, for example a world-level
+marker stored in the save's PersistentState after an operator confirms the
+integrated map, together with structural checks that the expected destination
+areas exist. Do not identify a world solely by its display name, seed, or a
+single biome sample. Ordinary vanilla worlds must remain unaffected.
 
-The source map's internal structure-relative coordinates remain useful. The old task of deriving a transform from the original world's absolute coordinates to the NBT is no longer a blocker unless a feature explicitly depends on original world coordinates.
+The save should be installed as an ordinary world. The map must not be embedded
+in the mod JAR or require the mod to open. A first-run setup/validation command
+may mark the save as a SkyBlock world after checking the expected areas.
 
-The Hub's safe spawn still must be identified against the actual NBT geometry. Do not guess it from the Wiki POI coordinate. The NBT has no entity or block-entity payloads, so NPCs, containers and interactive block entities must be restored by Core definitions where needed.
+## Map assets and tooling
 
-Map import remains incremental and protected. Use the existing MapAssemblyManager preflight and slice placement. Each map manifest should declare its own destination origin/bounds; do not merge every map into one giant schematic or require a single contiguous footprint.
-
-## Migration from the old coordinate plan
-
-- Retire the idea that Hub must be anchored at its original Hypixel world coordinates.
-- Retire the requirement to prove a transform between Hub NBT-relative coordinates and source-world absolute coordinates before placement.
-- Keep the NBT structure audit; it is still needed for dimensions, block states, compatibility and content integrity.
-- Replace the old shared-overworld coordinate collision check with a destination-area allocator/reservation registry for public maps and the private-island grid.
-- Move PrivateIslandManager away from unconditional use of `server.getOverworld()` only after the SkyBlock world resolver is implemented and the world preset's runtime key is verified.
-- Ensure StarterGraveyardManager no longer creates test content in an ordinary Overworld. It should become a clearly marked test destination or be removed from production startup.
-- Keep first-join Hub routing and explicit island creation as settled requirements.
+- `worlds/integrated/` is the full world save and is the production map source.
+- `worlds/structures/` remains useful for independent structures and modular
+  assets, but it is not the delivery format for the integrated map.
+- The existing NBT slicing and in-JAR map assembly pipeline must not be used to
+  relocate or regenerate the integrated save.
+- Keep community map assets opt-in / local-private until redistribution rights
+  are verified. A public repository does not establish redistribution permission.
+- Do not strip or overwrite map data when starting the game. Always preserve a
+  backup before any world migration or DataFixer upgrade.
 
 ## Implementation sequence
 
-### WT-0 — World resolver and destination model
-- Add one Core resolver for the active SkyBlock world; fail clearly if the selected world is not the SkyBlock preset/world configuration.
-- Define destination metadata: id, map id, target origin, safe spawn, facing, bounds, availability/lock state.
-- Validate non-overlap between destination bounds and reserved private-island allocation space.
-- Keep WarpManager as the only teleport execution path, adding safe-landing validation.
+### WT-0 — Read-only save audit
+- Decode `level.dat` and record DataVersion, version metadata, spawn and generator.
+- Inspect MCA headers and chunk NBT across all region files.
+- Establish actual occupied bounds and per-destination chunk ranges.
+- Check dimension payloads, entities, block entities, and compatibility warnings.
+- Inspect personal playerdata, stats, advancements, session.lock and Forge residue
+  before treating the public repository copy as a clean distributable asset.
 
-### WT-1 — Hub as the first destination
-- Place Hub map into its reserved area in the SkyBlock void world.
-- Preview the actual NBT and identify the Village spawn block/facing.
-- Register Hub spawn and Hub regions.
-- Recreate required NPCs/interactions from Core data.
-- Route first join/world spawn to Hub. Do not auto-create a private island.
+### WT-1 — Integrated world recognition and Hub
+- Add explicit opt-in world marking/validation; ordinary worlds must not be
+  modified or redirected.
+- Measure Hub's actual safe spawn and facing from the integrated chunks.
+- Register Hub bounds and POIs using measured coordinates.
+- Route first join to Hub only after world compatibility and spawn validation.
+- Recreate missing NPCs / services through Core; do not assume map chunks contain
+  entity or block-entity payloads until verified.
 
-### WT-2 — Private Island
-- Allocate and persist a per-player island inside the reserved private-island area of the SkyBlock world.
-- Keep the explicit Create action and persistent island record.
-- Add Hub return-home entry.
-- Verify protection, spawn safety and persistence.
+### WT-2 — Warp destinations
+- Measure exact bounds and safe landing points for each supplied destination.
+- Add destinations to the existing WarpRegistry with correct unlock conditions.
+- Connect portals, NPCs and menu actions to WarpManager.
+- Test round trips, unsafe landing rejection, unavailable destination behavior,
+  save/reload and dimension consistency.
 
-### WT-3 — Public destinations
-- Register each imported map as a separate destination area.
-- Add warps and unlock requirements.
-- Integrate one destination at a time; do not require physical map continuity.
-- Add map-specific region/NPC/mob/quest content after its terrain is placed.
+### WT-3 — Private Island
+- Re-audit allocator bounds against occupied integrated-world chunks.
+- Keep explicit island creation and persistent per-player ownership.
+- Verify island spawn, protection, rejoin-to-Hub and return-home behavior.
+- Never overwrite an occupied public map area.
 
-### WT-4 — Playable navigation loop
-- Hub menu lists only available destinations and shows locked states for future areas.
-- Portals/NPCs and menu entries call the same WarpManager.
-- Test all routes, return-to-Hub behavior, rejoin behavior, unavailable maps, and world-save persistence.
+### WT-4 — Playable navigation
+- Enable only audited destinations.
+- Add region discovery, NPCs, mobs, quests and resources against measured map data.
+- Validate all routes and save/reload behavior in Minecraft 1.21.1.
 
 ## Explicit non-goals
 
-- Reconstructing Hypixel's original global X/Z coordinate system.
-- Joining all public islands into one physically continuous terrain.
-- Generating every map as one enormous NBT.
-- Automatically teleporting a new player to a private island.
-- Using vanilla Overworld terrain as a fallback SkyBlock surface.
+- Rebuilding the supplied integrated map from structure slices.
+- Relocating public regions to arbitrary new coordinates.
+- Requiring players to walk between destinations.
+- Creating one dimension/save per destination.
+- Automatically creating a private island on first join.
+- Applying SkyBlock routing or world mutations to ordinary Minecraft worlds.
