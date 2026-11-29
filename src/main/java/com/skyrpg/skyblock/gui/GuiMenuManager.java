@@ -45,7 +45,7 @@ public final class GuiMenuManager {
         button(inventory, 22, Items.AMETHYST_SHARD, "Accessories", "Manage your Accessory Bag", actions, "accessories");
         button(inventory, 18, Items.GRASS_BLOCK, "Create Private Island", "Create your own persistent island", actions, "island_create");
         button(inventory, 24, Items.OAK_DOOR, "Private Island Home", "Return to your existing island", actions, "island_home");
-        button(inventory, 8, Items.ENDER_PEARL, "Travel", "View unlocked destinations and travel locations", actions, "warps");
+        button(inventory, 8, Items.COMPASS, "Fast Travel", "Travel to unlocked SkyBlock destinations", actions, "warps");
         button(inventory, 26, Items.COMPASS, "Hub", "Return to the public Hub", actions, "hub_visit");
         open(player, inventory, "main", "SkyBlock Menu", actions);
     }
@@ -60,7 +60,7 @@ public final class GuiMenuManager {
         Map<Integer, String> actions = new HashMap<>();
         var profile = ProfileManager.get(player);
 
-        set(inventory, 4, Items.COMPASS, "Travel",
+        set(inventory, 4, Items.COMPASS, "Fast Travel",
                 "Page " + (safePage + 1) + "/" + pageCount,
                 "Unlocked destinations can be selected below.",
                 "Locked destinations require discovering their region.");
@@ -74,7 +74,7 @@ public final class GuiMenuManager {
             String requirement = warp.requiredRegionId().isBlank()
                     ? "No region requirement"
                     : "Requires discovery: " + warp.requiredRegionId();
-            set(inventory, slot, unlocked ? Items.ENDER_PEARL : Items.BARRIER,
+            set(inventory, slot, unlocked ? Items.COMPASS : Items.BARRIER,
                     (unlocked ? "" : "[Locked] ") + warp.displayName(),
                     requirement,
                     warp.description().isBlank() ? "Configured SkyBlock destination" : warp.description(),
@@ -90,7 +90,7 @@ public final class GuiMenuManager {
         if (safePage + 1 < pageCount) button(inventory, 26, Items.ARROW, "Next Page",
                 "View more destinations", actions, "warps_page:" + (safePage + 1));
         button(inventory, 22, Items.OAK_DOOR, "Back", "Return to the SkyBlock Menu", actions, "main");
-        open(player, inventory, "warps", "Travel", actions);
+        open(player, inventory, "warps", "Fast Travel", actions);
     }
 
     private static void openProfile(ServerPlayerEntity player) {
