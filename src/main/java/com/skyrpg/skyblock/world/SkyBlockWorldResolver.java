@@ -8,14 +8,14 @@ import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeKeys;
 
 /**
- * Resolves the project's dedicated void-based SkyBlock overworld.
+ * Resolves the SkyBlock gameplay world.
  *
- * The world preset does not introduce a custom dimension key: it is still
- * minecraft:overworld. We therefore validate the expected void biome before
- * allowing SkyBlock-only allocations or teleports.
+ * Integrated world saves are explicitly opted in through
+ * /skyblock hub enable-world. The original dedicated void preset remains
+ * supported for existing project worlds.
  */
 public final class SkyBlockWorldResolver {
-    private static final BlockPos VALIDATION_POS = new BlockPos(0, 64, 0);
+    private static final BlockPos LEGACY_VOID_VALIDATION_POS = new BlockPos(0, 64, 0);
 
     private SkyBlockWorldResolver() {}
 
@@ -26,9 +26,8 @@ public final class SkyBlockWorldResolver {
     }
 
     public static boolean isSkyBlockWorld(ServerWorld world) {
-        if (world == null) return false;
-        RegistryKey<World> key = world.getRegistryKey();
-        if (!World.OVERWORLD.equals(key)) return false;
-        return world.getBiome(VALIDATION_POS).matchesKey(BiomeKeys.THE_VOID);
+        if (world == null || !World.OVERWORLD.equals(world.getRegistryKey())) return false;
+        if (IntegratedWorldMarkerData.get(world.getServer()).isEnabled()) return true;
+        return world.getBiome(LEGACY_VOID_VALIDATION_POS).matchesKey(BiomeKeys.THE_VOID);
     }
 }
