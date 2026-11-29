@@ -30,6 +30,7 @@ public final class PlayerInventory {
     private final EnumMap<EquipmentSlot, UUID> equipmentRefs = new EnumMap<>(EquipmentSlot.class);
     private final List<UUID> accessoryRefs = new ArrayList<>();
     private final List<NbtCompound> quarantinedInstances = new ArrayList<>();
+    private final NbtCompound legacyExtensions = new NbtCompound();
 
     /** Legacy ID/count snapshot of backpack contents only. */
     public Map<String, Integer> getItems() {
@@ -389,11 +390,20 @@ public final class PlayerInventory {
         NbtList quarantine = new NbtList();
         quarantinedInstances.forEach(tag -> quarantine.add(tag.copy()));
         nbt.put("quarantinedInstances", quarantine);
+        nbt.put("legacyExtensions", legacyExtensions.copy());
         return nbt;
     }
 
     public static PlayerInventory fromNbt(NbtCompound nbt) {
         PlayerInventory inventory = new PlayerInventory();
+        if (nbt.contains("legacyExtensions", NbtElement.COMPOUND_TYPE)) {
+            inventory.legacyExtensions.copyFrom(nbt.getCompound("legacyExtensions"));
+        }
+        int storedVersion = nbt.getInt("formatVersion");
+        if (storedVersion > FORMAT_VERSION || storedVersion < 0) {
+            inventory.quarantine(nbt, "unsupported_inventory_format_version:" + storedVersion);
+            return inventory;
+        }
         boolean hasReferenceFormat = nbt.contains("inventoryRefs", NbtElement.LIST_TYPE)
                 || nbt.contains("equipmentRefs", NbtElement.COMPOUND_TYPE)
                 || nbt.contains("accessoryRefs", NbtElement.LIST_TYPE);
@@ -422,6 +432,7 @@ public final class PlayerInventory {
                 inventory.loadLegacyEquipmentAndAccessories(nbt);
             }
         } else {
+            inventory.captureLegacyExtensions(nbt);
             inventory.loadLegacyItems(nbt);
             inventory.loadLegacyEquipmentAndAccessories(nbt);
         }
@@ -436,9 +447,9 @@ public final class PlayerInventory {
         NbtList backpack = nbt.getList("inventoryRefs", NbtElement.STRING_TYPE);
         for (int i = 0; i < backpack.size(); i++) {
             UUID ref = parseUuid(backpack.getString(i));
-            if (ref == null || !instances.containsKey(ref) || !assigned.add(ref) || inventoryRefs.size() >= CAPACITY) {
+            if (ref == null || !instances.containsKey(ref) || assigned.contains(ref) || inventoryRefs.size() >= CAPACITY) {
                 quarantine(NbtString.of(backpack.getString(i)), "invalid_or_duplicate_inventory_reference");
-            } else inventoryRefs.add(ref);
+            } else { assigned.add(ref); inventoryRefs.add(ref); }
         }
         NbtCompound equipped = nbt.getCompound("equipmentRefs");
         for (EquipmentSlot slot : EquipmentSlot.values()) {
@@ -447,10 +458,10 @@ public final class PlayerInventory {
             UUID ref = parseUuid(raw);
             ItemInstance item = ref == null ? null : instances.get(ref);
             ItemDefinition def = item == null ? null : ItemRegistry.get(item.definitionId().toString()).orElse(null);
-            if (ref == null || item == null || !assigned.add(ref) || def == null
+            if (ref == null || item == null || assigned.contains(ref) || def == null
                     || !def.isEquippable() || def.equipmentSlot() != slot || item.count() != 1) {
                 quarantine(NbtString.of(raw), "invalid_or_duplicate_equipment_reference:" + slot.id());
-            } else equipmentRefs.put(slot, ref);
+            } else { assigned.add(ref); equipmentRefs.put(slot, ref); }
         }
         NbtList accessories = nbt.getList("accessoryRefs", NbtElement.STRING_TYPE);
         for (int i = 0; i < accessories.size(); i++) {
@@ -458,15 +469,24 @@ public final class PlayerInventory {
             UUID ref = parseUuid(raw);
             ItemInstance item = ref == null ? null : instances.get(ref);
             ItemDefinition def = item == null ? null : ItemRegistry.get(item.definitionId().toString()).orElse(null);
-            if (ref == null || item == null || !assigned.add(ref) || def == null
+            if (ref == null || item == null || assigned.contains(ref) || def == null
                     || def.type() != ItemType.ACCESSORY || item.count() != 1
                     || accessoryRefs.size() >= ACCESSORY_BAG_CAPACITY) {
                 quarantine(NbtString.of(raw), "invalid_or_duplicate_accessory_reference");
-            } else accessoryRefs.add(ref);
+            } else { assigned.add(ref); accessoryRefs.add(ref); }
         }
         // Unreferenced decoded instances are preserved in quarantine rather than silently becoming inaccessible items.
         for (UUID ref : new ArrayList<>(instances.keySet())) {
             if (!assigned.contains(ref)) quarantine(ItemInstanceNbtCodec.encode(instances.remove(ref)), "orphaned_item_instance");
+        }
+    }
+
+    private void captureLegacyExtensions(NbtCompound nbt) {
+        Set<String> known = Set.of("formatVersion", "items", "equipment", "reforges",
+                "accessoryBag", "instances", "inventoryRefs", "equipmentRefs", "accessoryRefs",
+                "quarantinedInstances", "legacyExtensions");
+        for (String key : nbt.getKeys()) {
+            if (!known.contains(key)) legacyExtensions.put(key, nbt.get(key).copy());
         }
     }
 
