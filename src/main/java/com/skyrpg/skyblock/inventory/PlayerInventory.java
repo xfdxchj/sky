@@ -527,6 +527,12 @@ public final class PlayerInventory {
     }
 
     private void loadLegacyEquipmentAndAccessories(NbtCompound nbt) {
+        if (nbt.contains("equipment") && !nbt.contains("equipment", NbtElement.COMPOUND_TYPE)) {
+            quarantine(nbt.get("equipment"), "legacy_equipment_field_wrong_type");
+        }
+        if (nbt.contains("reforges") && !nbt.contains("reforges", NbtElement.COMPOUND_TYPE)) {
+            quarantine(nbt.get("reforges"), "legacy_reforges_field_wrong_type");
+        }
         NbtCompound equipped = nbt.getCompound("equipment");
         NbtCompound reforgeData = nbt.getCompound("reforges");
         for (EquipmentSlot slot : EquipmentSlot.values()) {
