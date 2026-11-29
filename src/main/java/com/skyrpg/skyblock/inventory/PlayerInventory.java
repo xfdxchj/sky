@@ -406,7 +406,10 @@ public final class PlayerInventory {
     public static PlayerInventory fromNbt(NbtCompound nbt) {
         PlayerInventory inventory = new PlayerInventory();
         if (nbt.contains("legacyExtensions", NbtElement.COMPOUND_TYPE)) {
-            inventory.legacyExtensions.copyFrom(nbt.getCompound("legacyExtensions"));
+            NbtCompound storedExtensions = nbt.getCompound("legacyExtensions");
+            for (String key : storedExtensions.getKeys()) {
+                inventory.legacyExtensions.put(key, storedExtensions.get(key).copy());
+            }
         }
         int storedVersion = nbt.getInt("formatVersion");
         if (storedVersion > FORMAT_VERSION || storedVersion < 0) {
