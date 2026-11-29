@@ -270,15 +270,19 @@
 - 后续完善桥面支撑、栏杆、视觉效果、交互入口和路线图。
 - 所有连接端点必须与对应 Warp / Region 数据一致。
 
-### P5.3 Hub 地图
-- [x] 建立 Hub POI 数据模型、注册表和查询命令。
-- [x] 收录 25 个 Hub 区域、服务点和 NPC 参考坐标，覆盖 Village、Bank、Auction House、Bazaar Alley、Mining District、Farm、Combat Settlement、Graveyard、Mountain、Ruins、Foraging Camp、Wilderness 等；每条记录保留社区 Wiki 来源。
-- [ ] 选择有明确使用与再分发许可的当前 Hub 地图资产；未确认许可前不复制第三方世界文件。
-- [ ] 核对 Minecraft 版本差异，决定将当前 Hypixel 地图资产适配到项目 1.21.1，还是调整项目目标版本。
-- [ ] 导入 Hub 地形、功能建筑和结构资源。
-- [ ] 测量真实 Region 边界，建立进入提示与解锁规则。
-- [ ] 配置 NPC 实体位置、服务动作、商店、Warp 和 Connection。
-- 地图坐标、NPC 配置和玩法逻辑保持分离。
+### P5.3 Integrated world save (Hub + public destinations)
+- [x] 上传 `worlds/integrated/` 普通 Minecraft 世界存档（205 个文件；提交 `14c83d3`，后续 main `6f4f7a7`）。
+- [x] 明确采用一个世界存档、同一 Overworld 多个远距离区域、Warp 传送连接；保留提供的原始坐标，不再拼接或结构切片重建。
+- [x] 建立仓库级初步审计记录：`INTEGRATED_WORLD_SAVE_AUDIT.md`。
+- [ ] 解码 `level.dat`，确认 DataVersion、版本、世界出生点、生成器和维度信息。
+- [ ] 扫描所有 MCA 区块头与 Chunk NBT，确定实际占用范围、各区域边界和缺失/损坏区块。
+- [ ] 验证 Minecraft 1.21.1 / Fabric 兼容性；检查 Forge 残留配置和维度数据。
+- [ ] 清理公开仓库中的 `session.lock`、个人 playerdata/stats/advancements；核验地图再分发许可。
+- [ ] 将世界识别从单点 Void biome 检查改为显式标记 + 结构校验；普通世界不得受影响。
+- [ ] 测量 Hub 实际出生点、落脚高度、朝向、NPC/服务点、传送入口与边界。
+- [ ] 将 Hub 和其他目的地区域接入现有 WarpManager；只启用已测量且通过安全落点验证的目的地。
+- [ ] 校验私人岛分配器与地图真实占用范围不冲突。
+- 地图坐标、NPC 配置和玩法逻辑保持分离；禁止将 integrated save 切片后搬到新坐标。
 
 ### P5.4 Private Island
 - 玩家与岛屿绑定、创建、访问和删除策略。
@@ -287,9 +291,9 @@
 - Minion 放置与岛屿规则对接。
 
 ### P5.5 其他区域与地图工具链
-- 首批区域按依赖和资产可用性排序：Gold Mine、Deep Caverns、The Park、Dungeon Hub 等。
-- 后续再扩展 Spider's Den、The End、Dwarven Mines、Crystal Hollows、Crimson Isle、Galatea 等。
-- 地图导入工具：坐标变换、结构清单、版本差异、资源完整性和来源记录。
+- Gold Mine、Deep Caverns、The Park、Dungeon Hub、Spider's Den、The End、Dwarven Mines、Crystal Hollows、Crimson Isle、Farming Islands 等均已列入 integrated save 的坐标布局；逐个完成边界/落点审计后再启用。
+- 仅对独立 NBT 结构资产保留结构导入工具；integrated save 不进行切片、坐标变换或重新拼装。
+- 工具链重点改为世界存档版本检查、MCA/Chunk NBT 扫描、占用区间分析和地图完整性报告。
 
 ### P5 验收
 - 可在 Hub、Private Island 和已导入区域间移动。
