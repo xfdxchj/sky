@@ -23,7 +23,7 @@ public final class StatAPI {
 
     public static double getFinal(ServerPlayerEntity player, StatType stat) {
         if (player == null || stat == null) return 0.0;
-        return ProfileManager.get(player).getFinalStat(stat, player.getServerWorld().getRegistryKey() == World.END);
+        return ProfileManager.get(player).getFinalStat(stat, player.getServerWorld().getRegistryKey().equals(World.END));
     }
 
     public static List<StatType> getSupportedStats() {
