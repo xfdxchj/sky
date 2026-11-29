@@ -81,8 +81,7 @@ public final class PlayerInventory {
         if (definition == null) return 0;
         int count = 0;
         for (ItemInstance instance : instances) {
-            if (instance.definitionId().toString().equals(definition.id())
-                    || instance.definitionId().getPath().equals(definition.id())) {
+            if (matchesDefinition(instance, definition)) {
                 count = Math.addExact(count, instance.count());
             }
         }
@@ -90,6 +89,11 @@ public final class PlayerInventory {
     }
 
     public int getUsedSlots() { return instances.size(); }
+
+    private static boolean matchesDefinition(ItemInstance instance, ItemDefinition definition) {
+        return ItemRegistry.get(instance.definitionId().toString())
+                .map(resolved -> resolved.id().equals(definition.id())).orElse(false);
+    }
 
     /**
      * Inserts ordinary, unmodified stacks. Existing compatible stacks are filled
@@ -104,8 +108,7 @@ public final class PlayerInventory {
         int remaining = count;
         int freeCapacity = (CAPACITY - instances.size()) * definition.maxStackSize();
         for (ItemInstance instance : instances) {
-            if (instance.definitionId().getPath().equals(definition.id())
-                    && !instance.hasInstanceState()) {
+            if (matchesDefinition(instance, definition) && !instance.hasInstanceState()) {
                 freeCapacity += definition.maxStackSize() - instance.count();
             }
         }
@@ -113,8 +116,7 @@ public final class PlayerInventory {
 
         for (int i = 0; i < instances.size() && remaining > 0; i++) {
             ItemInstance existing = instances.get(i);
-            if (!existing.definitionId().getPath().equals(definition.id())
-                    || existing.hasInstanceState() || existing.count() >= definition.maxStackSize()) continue;
+            if (!matchesDefinition(existing, definition) || existing.hasInstanceState() || existing.count() >= definition.maxStackSize()) continue;
             int moved = Math.min(remaining, definition.maxStackSize() - existing.count());
             ItemInstance addition = ItemInstance.create(definition, moved);
             ItemInstance merged = existing.mergeFrom(addition, definition).orElse(null);
@@ -137,14 +139,14 @@ public final class PlayerInventory {
         if (definition == null || count <= 0 || getCount(definition.id()) < count) return false;
 
         int ordinaryAvailable = instances.stream()
-                .filter(item -> item.definitionId().getPath().equals(definition.id()) && !item.hasInstanceState())
+                .filter(item -> matchesDefinition(item, definition) && !item.hasInstanceState())
                 .mapToInt(ItemInstance::count).sum();
         if (ordinaryAvailable < count) return false;
 
         int remaining = count;
         for (int i = instances.size() - 1; i >= 0 && remaining > 0; i--) {
             ItemInstance existing = instances.get(i);
-            if (!existing.definitionId().getPath().equals(definition.id()) || existing.hasInstanceState()) continue;
+            if (!matchesDefinition(existing, definition) || existing.hasInstanceState()) continue;
             if (existing.count() <= remaining) {
                 remaining -= existing.count();
                 instances.remove(i);
