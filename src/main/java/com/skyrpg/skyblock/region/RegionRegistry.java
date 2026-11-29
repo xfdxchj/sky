@@ -33,7 +33,8 @@ public final class RegionRegistry {
                         required(json, "dimension"),
                         number(json, "min_x"), number(json, "min_y"), number(json, "min_z"),
                         number(json, "max_x"), number(json, "max_y"), number(json, "max_z"),
-                        integer(json, "priority", 0));
+                        integer(json, "priority", 0),
+                        !json.has("enabled") || json.get("enabled").getAsBoolean());
                 String key = region.id().toLowerCase(Locale.ROOT);
                 if (loaded.putIfAbsent(key, region) != null)
                     throw new IllegalArgumentException("Duplicate region id: " + region.id());
@@ -59,6 +60,7 @@ public final class RegionRegistry {
     /** Highest priority wins; for equal priority, the smallest containing volume is most specific. */
     public static Optional<RegionDefinition> find(String dimension, double x, double y, double z) {
         return DEFINITIONS.values().stream()
+                .filter(RegionDefinition::enabled)
                 .filter(region -> region.contains(dimension, x, y, z))
                 .sorted(Comparator.comparingInt(RegionDefinition::priority).reversed()
                         .thenComparingDouble(RegionDefinition::volume))
