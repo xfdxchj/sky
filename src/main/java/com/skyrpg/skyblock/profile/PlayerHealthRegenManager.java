@@ -51,7 +51,7 @@ public final class PlayerHealthRegenManager {
         state.lastGameTime = gameTime;
 
         PlayerProfile profile = ProfileManager.get(player);
-        boolean inEnd = world.getRegistryKey() == World.END;
+        boolean inEnd = world.getRegistryKey().equals(World.END);
         double currentHealth = profile.getCurrentHealth(inEnd);
         double maxHealth = profile.getMaxHealth(inEnd);
         if (currentHealth <= 0.0 || currentHealth >= maxHealth) return;
