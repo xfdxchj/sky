@@ -514,6 +514,11 @@ public final class PlayerInventory {
             quarantine(nbt.get("items"), "legacy_items_field_wrong_type");
             return;
         }
+        NbtList rawItems = nbt.getList("items", NbtElement.LIST_TYPE);
+        if (!rawItems.isEmpty() && rawItems.getHeldType() != NbtElement.COMPOUND_TYPE) {
+            quarantine(nbt.get("items"), "legacy_items_list_element_type_invalid");
+            return;
+        }
         NbtList legacy = nbt.getList("items", NbtElement.COMPOUND_TYPE);
         for (int i = 0; i < legacy.size(); i++) {
             NbtCompound entry = legacy.getCompound(i);
@@ -564,6 +569,11 @@ public final class PlayerInventory {
 
         if (nbt.contains("accessoryBag") && !nbt.contains("accessoryBag", NbtElement.LIST_TYPE)) {
             quarantine(nbt.get("accessoryBag"), "legacy_accessory_bag_wrong_type");
+            return;
+        }
+        NbtList rawAccessories = nbt.getList("accessoryBag", NbtElement.LIST_TYPE);
+        if (!rawAccessories.isEmpty() && rawAccessories.getHeldType() != NbtElement.STRING_TYPE) {
+            quarantine(nbt.get("accessoryBag"), "legacy_accessory_list_element_type_invalid");
             return;
         }
         NbtList accessories = nbt.getList("accessoryBag", NbtElement.STRING_TYPE);
