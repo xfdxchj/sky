@@ -45,7 +45,7 @@ public final class SkyBlockMenuItem {
         if (alreadyHasItem) return;
 
         ItemStack stack = new ItemStack(ITEM);
-        stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal("SkyBlock Menu"));
+        stack.set(DataComponentTypes.CUSTOM_NAME, Text.translatable("item.skyblockrpg.skyblock_menu"));
         if (player.getInventory().getStack(8).isEmpty()) {
             player.getInventory().setStack(8, stack);
             return;
