@@ -48,6 +48,24 @@ These five entries need targeted inspection. The report does not establish wheth
 
 The occupied Overworld chunk envelope is approximately X = -672 to 41,504 and Z = -688 to 30,336 (maximum values exclusive). This is a global envelope only; it includes separated map clusters and is not a playable-region boundary.
 
+Clustering adjacent region files produces eleven separate occupied map clusters. Their conservative chunk-derived X/Z envelopes (maximum values exclusive) are:
+
+| Destination | Min X | Max X (exclusive) | Min Z | Max Z (exclusive) |
+|---|---:|---:|---:|---:|
+| Hub | -672 | 576 | -688 | 560 |
+| Gold Mine | 9488 | 10464 | 9152 | 10432 |
+| Deep Caverns | 19632 | 20448 | 9568 | 10480 |
+| Dwarven Mines | 29424 | 30672 | 9472 | 10528 |
+| Crystal Hollows | 39568 | 41504 | 9648 | 11504 |
+| The Park | 9120 | 10432 | 19456 | 20496 |
+| Spider's Den | 18896 | 20576 | 18928 | 20608 |
+| The End | 28832 | 30432 | 19184 | 20432 |
+| Crimson Isle | 39600 | 40432 | 19600 | 20432 |
+| Farming Islands | 9632 | 10784 | 28992 | 30336 |
+| Dungeon Hub | 19504 | 20416 | 29584 | 30480 |
+
+These are conservative envelopes of occupied chunk coordinates, not exact walkable/buildable boundaries. The runtime now uses them as full-height no-build reservations for private-island allocation.
+
 ### Repository hygiene
 
 The audited save contains:
@@ -85,19 +103,20 @@ All destinations remain in one integrated Overworld. Preserve their coordinates 
 
 - `worlds/integrated/` is the production map source; the map remains an ordinary world save that does not depend on the mod to open.
 - Do not perform a routine conversion or DataFixer migration as a project step. Use a working copy for in-game tests so the repository source remains untouched.
-- The current `SkyBlockWorldResolver` still identifies the SkyBlock world by checking whether the biome at `(0,64,0)` is `THE_VOID`. That is a legacy assumption and is unsuitable as the sole check for the integrated Hub map.
-- The current `HubManager` still requires a Hub entry in `MapRegistry` and a completed `MapWorldData` assembly record. That is the old structure-assembly path and does not yet recognize the integrated save.
-- The current `WarpManager` also depends on the void-world resolver, so it will reject the integrated world unless world recognition is updated.
-- The private-island allocator currently starts at `(8192,8192)`, uses a 512-block grid and builds at Y=270. That position has not been proven clear of the integrated save. Do not enable allocation there until occupied-chunk collision checks are implemented and tested.
+- `SkyBlockWorldResolver` now accepts an explicit persistent world marker and retains the legacy void-world preset for backward compatibility. An operator enables the marker with `/skyblock hub enable-world`; ordinary worlds are not claimed automatically.
+- `HubManager` now stores and validates a safe spawn directly in the integrated Overworld; it no longer requires a completed `MapRegistry` assembly record.
+- Hub POI anchors and NPC placement no longer require the old Hub structure-assembly bounds. Operators must stand at real in-world positions and record them; wiki/reference coordinates are not treated as runtime anchors.
+- `WarpManager` uses the updated resolver, so it can operate in the explicitly marked integrated Overworld once real destination warps are registered and enabled.
+- `IntegratedWorldMapBounds` now reserves all eleven scanned map-cluster envelopes across the full build height. `PrivateIslandManager` rejects candidate island footprints that overlap these reservations. The existing first slot at `(8192,8192)` is outside the scanned public-map envelopes, but in-game generation and safety still require testing.
 - Keep the old NBT structure slicing / `MapRegistry` / `MapAssemblyManager` path for independent structures only.
 
 ## Required next work
 
 1. Inspect the five flagged chunk entries without modifying the source save.
-2. Implement explicit integrated-world identification/opt-in; ordinary Minecraft worlds must not be redirected.
-3. Remove Hub runtime's dependency on completed structure assembly and use a measured spawn stored for the integrated save.
-4. Register only destinations whose actual bounds and safe landing points have been measured in-game.
-5. Make private-island allocation reject every candidate overlapping occupied map chunks, not merely old structure-assembly reservations.
-6. Test first join at Hub, Hub return, all enabled warps, private-island creation as an explicit action, rejoin-to-Hub, and return-home in Minecraft 1.21.1.
+2. In the integrated save, an operator runs `/skyblock hub enable-world`, stands at the actual safe Hub entrance, then runs `/skyblock hub setspawn`.
+3. Measure destination landing positions and register only warps whose safe floor/headroom and unlock requirements are verified.
+4. Measure/record Hub POI anchors before placing NPCs; do not bulk-place NPCs at unverified reference coordinates.
+5. Test first join at Hub, Hub return, each enabled warp, private-island creation as an explicit action, rejoin-to-Hub, and return-home in Minecraft 1.21.1.
+6. Inspect the five flagged chunk payload entries separately. Do not automatically delete or rewrite them.
 
 Build or scanner success alone does not establish those in-game behaviors.
