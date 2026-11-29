@@ -121,12 +121,22 @@ public final class PlayerInventory {
         return winners.values().stream().map(ItemDefinition::id).toList();
     }
 
-    public List<StatModifier> getStatModifiers() {
+    public List<StatModifier> getStatModifiers() { return getStatModifiers(false); }
+
+    /** Ender Armor's set bonus doubles its own item and reforge stats only while in The End. */
+    public List<StatModifier> getStatModifiers(boolean inEnd) {
         List<StatModifier> result = new ArrayList<>();
         equipment.forEach((slot, id) -> {
-            addItemModifiers(result, "equipment:" + slot.id() + ":" + id, id, StatSource.EQUIPMENT);
+            boolean doublePiece = inEnd && isEnderArmorPiece(id);
+            double multiplier = doublePiece ? 2.0 : 1.0;
+            addItemModifiers(result, "equipment:" + slot.id() + ":" + id, id, StatSource.EQUIPMENT, multiplier);
             String reforgeId = reforges.get(slot);
-            if (reforgeId != null) result.addAll(com.skyrpg.skyblock.reforge.ReforgeManager.modifiers(slot, reforgeId));
+            if (reforgeId != null) {
+                for (StatModifier modifier : com.skyrpg.skyblock.reforge.ReforgeManager.modifiers(slot, reforgeId)) {
+                    result.add(doublePiece ? new StatModifier(modifier.sourceId(), modifier.stat(),
+                            modifier.amount() * 2.0, modifier.operation(), modifier.source()) : modifier);
+                }
+            }
         });
         for (String id : getEffectiveAccessories()) {
             addItemModifiers(result, "accessory:" + id, id, StatSource.ACCESSORY);
@@ -134,9 +144,16 @@ public final class PlayerInventory {
         return List.copyOf(result);
     }
 
-    private static void addItemModifiers(List<StatModifier> result, String source, String id, StatSource category) {
+    private static boolean isEnderArmorPiece(String id) {
+        return "ender_helmet".equals(id) || "ender_chestplate".equals(id)
+                || "ender_leggings".equals(id) || "ender_boots".equals(id);
+    }
+
+    private static void addItemModifiers(List<StatModifier> result, String source, String id,
+                                         StatSource category, double multiplier) {
         ItemRegistry.get(id).ifPresent(def -> def.stats().forEach((stat, amount) ->
-                result.add(new StatModifier(source, stat, amount, StatModifier.Operation.ADDITIVE, category))));
+                result.add(new StatModifier(source, stat, amount * multiplier,
+                        StatModifier.Operation.ADDITIVE, category))));
     }
 
     public NbtCompound toNbt() {
