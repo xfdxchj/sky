@@ -2,6 +2,8 @@
 
 > 状态：P2-01A、P2-01B 已提交。P2-01C 已将背包、装备槽和 Accessory Bag 统一迁移为 ItemInstance UUID 引用；Reforge 随实例保存，旧 ID 视图仅作为兼容输出。最新构建与游戏内持久化测试仍待 CI/本地验证。
 
+**当前实现说明（2026-11-29）：** `PlayerInventory` 使用单一实例表和三类容器引用（`inventoryRefs`、`equipmentRefs`、`accessoryRefs`），库存格式为 v3，玩家档案版本为 12。旧 ID/count、equipment、reforges、accessoryBag 仅作为兼容视图/迁移输入；新格式以 UUID 引用和实例自身的 `reforgeId` 为准。当前尚未完成自动化测试覆盖，以下项目仍需 CI 与游戏内验证。
+
 ## A. 实例身份与状态（P2-01A）
 
 1. `ItemInstance.create(definition, count)` 为每个新堆叠生成非空 UUID，并保留正确 definitionId。
