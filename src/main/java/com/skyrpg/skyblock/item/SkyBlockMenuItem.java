@@ -6,12 +6,10 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.TypedActionResult;
 
@@ -48,6 +46,10 @@ public final class SkyBlockMenuItem {
 
         ItemStack stack = new ItemStack(ITEM);
         stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal("SkyBlock Menu"));
+        if (player.getInventory().getStack(8).isEmpty()) {
+            player.getInventory().setStack(8, stack);
+            return;
+        }
         if (!player.getInventory().insertStack(stack)) {
             player.sendMessage(Text.literal(
                     "Your inventory is full. Clear one slot to receive the SkyBlock Menu item; /skyblock menu remains available."
