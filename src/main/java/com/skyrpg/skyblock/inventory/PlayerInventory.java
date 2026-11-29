@@ -37,7 +37,11 @@ public final class PlayerInventory {
         Map<String, Integer> counts = new LinkedHashMap<>();
         for (UUID ref : inventoryRefs) {
             ItemInstance instance = instances.get(ref);
-            if (instance != null) counts.merge(instance.definitionId().toString(), instance.count(), Integer::sum);
+            if (instance != null) {
+                String id = ItemRegistry.get(instance.definitionId().toString())
+                        .map(ItemDefinition::id).orElse(instance.definitionId().toString());
+                counts.merge(id, instance.count(), Integer::sum);
+            }
         }
         return Collections.unmodifiableMap(counts);
     }
@@ -72,14 +76,16 @@ public final class PlayerInventory {
         EnumMap<EquipmentSlot, String> result = new EnumMap<>(EquipmentSlot.class);
         equipmentRefs.forEach((slot, ref) -> {
             ItemInstance item = instances.get(ref);
-            if (item != null) result.put(slot, item.definitionId().toString());
+            if (item != null) result.put(slot, ItemRegistry.get(item.definitionId().toString())
+                    .map(ItemDefinition::id).orElse(item.definitionId().toString()));
         });
         return Collections.unmodifiableMap(result);
     }
 
     public List<String> getAccessoryBag() {
         return accessoryRefs.stream().map(instances::get).filter(Objects::nonNull)
-                .map(item -> item.definitionId().toString()).toList();
+                .map(item -> ItemRegistry.get(item.definitionId().toString())
+                        .map(ItemDefinition::id).orElse(item.definitionId().toString())).toList();
     }
 
     /** Compatibility view; reforge state itself is stored on the equipped instance. */
