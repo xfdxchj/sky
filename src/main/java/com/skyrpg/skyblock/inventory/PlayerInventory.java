@@ -383,6 +383,9 @@ public final class PlayerInventory {
         NbtCompound legacyEquipment = new NbtCompound();
         getEquipment().forEach((slot, id) -> legacyEquipment.putString(slot.id(), id));
         nbt.put("equipment", legacyEquipment);
+        NbtCompound legacyReforges = new NbtCompound();
+        getReforges().forEach((slot, id) -> legacyReforges.putString(slot.id(), id));
+        nbt.put("reforges", legacyReforges);
         NbtList legacyAccessories = new NbtList();
         getAccessoryBag().forEach(id -> legacyAccessories.add(NbtString.of(id)));
         nbt.put("accessoryBag", legacyAccessories);
