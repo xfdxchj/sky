@@ -3,6 +3,9 @@ package com.skyrpg.skyblock.gui;
 import com.skyrpg.skyblock.profile.ProfileManager;
 import com.skyrpg.skyblock.economy.BankManager;
 import com.skyrpg.skyblock.hub.HubManager;
+import com.skyrpg.skyblock.warp.WarpDefinition;
+import com.skyrpg.skyblock.warp.WarpManager;
+import com.skyrpg.skyblock.warp.WarpRegistry;
 import com.skyrpg.skyblock.island.PrivateIslandManager;
 import com.skyrpg.skyblock.inventory.EquipmentSlot;
 import com.skyrpg.skyblock.item.ItemRegistry;
@@ -42,8 +45,52 @@ public final class GuiMenuManager {
         button(inventory, 22, Items.AMETHYST_SHARD, "Accessories", "Manage your Accessory Bag", actions, "accessories");
         button(inventory, 18, Items.GRASS_BLOCK, "Create Private Island", "Create your own persistent island", actions, "island_create");
         button(inventory, 24, Items.OAK_DOOR, "Private Island Home", "Return to your existing island", actions, "island_home");
+        button(inventory, 8, Items.ENDER_PEARL, "Travel", "View unlocked destinations and travel locations", actions, "warps");
         button(inventory, 26, Items.COMPASS, "Hub", "Return to the public Hub", actions, "hub_visit");
         open(player, inventory, "main", "SkyBlock Menu", actions);
+    }
+
+    private static void openWarps(ServerPlayerEntity player, int page) {
+        var warps = WarpRegistry.all().stream().toList();
+        int pageSize = 14;
+        int pageCount = Math.max(1, (warps.size() + pageSize - 1) / pageSize);
+        int safePage = Math.max(0, Math.min(page, pageCount - 1));
+        int[] slots = {9, 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 23, 24, 25};
+        SimpleInventory inventory = new SimpleInventory(27);
+        Map<Integer, String> actions = new HashMap<>();
+        var profile = ProfileManager.get(player);
+
+        set(inventory, 4, Items.COMPASS, "Travel",
+                "Page " + (safePage + 1) + "/" + pageCount,
+                "Unlocked destinations can be selected below.",
+                "Locked destinations require discovering their region.");
+        int start = safePage * pageSize;
+        int end = Math.min(warps.size(), start + pageSize);
+        for (int i = start; i < end; i++) {
+            WarpDefinition warp = warps.get(i);
+            boolean unlocked = warp.requiredRegionId().isBlank()
+                    || profile.hasDiscoveredRegion(warp.requiredRegionId());
+            int slot = slots[i - start];
+            String requirement = warp.requiredRegionId().isBlank()
+                    ? "No region requirement"
+                    : "Requires discovery: " + warp.requiredRegionId();
+            set(inventory, slot, unlocked ? Items.ENDER_PEARL : Items.BARRIER,
+                    (unlocked ? "" : "[Locked] ") + warp.displayName(),
+                    requirement,
+                    warp.description().isBlank() ? "Configured SkyBlock destination" : warp.description(),
+                    unlocked ? "Click to travel" : "Discover the required region first");
+            if (unlocked) actions.put(slot, "warp:" + warp.id());
+        }
+        if (warps.isEmpty()) {
+            set(inventory, 13, Items.BARRIER, "No destinations registered",
+                    "Add definitions under data/skyblockrpg/skyblock/warps.");
+        }
+        if (safePage > 0) button(inventory, 18, Items.ARROW, "Previous Page",
+                "View previous destinations", actions, "warps_page:" + (safePage - 1));
+        if (safePage + 1 < pageCount) button(inventory, 26, Items.ARROW, "Next Page",
+                "View more destinations", actions, "warps_page:" + (safePage + 1));
+        button(inventory, 22, Items.OAK_DOOR, "Back", "Return to the SkyBlock Menu", actions, "main");
+        open(player, inventory, "warps", "Travel", actions);
     }
 
     private static void openProfile(ServerPlayerEntity player) {
@@ -200,6 +247,19 @@ public final class GuiMenuManager {
 
     public static void handleClick(ServerPlayerEntity player, String action) {
         if (action == null) return;
+        if (action.startsWith("warp:")) {
+            String warpId = action.substring("warp:".length());
+            WarpManager.WarpResult result = WarpManager.teleport(player, warpId);
+            player.sendMessage(Text.literal(result.message()), false);
+            if (result.success()) player.closeHandledScreen();
+            else openWarps(player, 0);
+            return;
+        }
+        if (action.startsWith("warps_page:")) {
+            int page = Integer.parseInt(action.substring("warps_page:".length()));
+            openWarps(player, page);
+            return;
+        }
         if (action.startsWith("bank_deposit:") || action.startsWith("bank_withdraw:")) {
             String[] parts = action.split(":", 2);
             long amount = Long.parseLong(parts[1]);
@@ -267,6 +327,7 @@ public final class GuiMenuManager {
         }
         switch (action) {
             case "main" -> openMain(player);
+            case "warps" -> openWarps(player, 0);
             case "profile" -> openProfile(player);
             case "bank" -> openBank(player);
             case "blacksmith" -> openBlacksmith(player);
