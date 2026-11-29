@@ -352,7 +352,7 @@ public final class SkyBlockCommands {
                     String weaponId = profile.getInventory().getEquipment().getOrDefault(EquipmentSlot.WEAPON, "none");
                     context.getSource().sendFeedback(() -> Text.literal("SkyBlock Combat | Weapon: " + weaponId), false);
                     for (StatType type : new StatType[]{StatType.DAMAGE, StatType.STRENGTH, StatType.CRIT_CHANCE, StatType.CRIT_DAMAGE}) {
-                        double value = profile.getFinalStat(type);
+                        double value = profile.getFinalStat(type, player.getServerWorld().getRegistryKey() == World.END);
                         context.getSource().sendFeedback(() -> Text.literal(type.id() + ": " + String.format("%.2f", value)), false);
                     }
                     context.getSource().sendFeedback(() -> Text.literal("Attack living mobs while a SkyBlock weapon is equipped."), false);
