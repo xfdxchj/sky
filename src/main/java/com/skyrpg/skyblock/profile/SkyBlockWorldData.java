@@ -55,7 +55,6 @@ public final class SkyBlockWorldData extends PersistentState {
             try {
                 UUID uuid = UUID.fromString(entry.getString("uuid"));
                 PlayerProfile profile = new PlayerProfile(uuid, entry.getString("name"));
-                profile.setProfileVersion(PlayerProfile.CURRENT_VERSION); // Older profile schemas migrate additively to the current schema.
                 long coins = Math.max(0L, entry.getLong("coins"));
                 if (coins > 0) profile.addCoins(coins);
                 profile.setBankCoinsForLoad(Math.max(0L, entry.getLong("bankCoins")));
@@ -136,6 +135,11 @@ public final class SkyBlockWorldData extends PersistentState {
                     // Schema <= 9 profiles predate persistent RPG HP; migrate them at full derived health.
                     profile.initializeCurrentHealthIfMissing();
                 }
+                if (entry.contains("currentMana", NbtElement.NUMBER_TYPE)) {
+                    profile.loadCurrentMana(entry.getDouble("currentMana"));
+                } else {
+                    profile.initializeCurrentManaIfMissing();
+                }
                 profile.setProfileVersion(PlayerProfile.CURRENT_VERSION);
                 data.profiles.put(uuid, profile);
             } catch (IllegalArgumentException ignored) {
@@ -161,6 +165,7 @@ public final class SkyBlockWorldData extends PersistentState {
             entry.putLong("coins", profile.getCoins());
             entry.putLong("bankCoins", profile.getBankCoins());
             entry.putDouble("currentHealth", profile.getCurrentHealth());
+            entry.putDouble("currentMana", profile.getCurrentMana());
             NbtList discovered = new NbtList();
             profile.getDiscoveredRegions().forEach(id -> discovered.add(NbtString.of(id)));
             entry.put("discoveredRegions", discovered);
@@ -213,7 +218,7 @@ public final class SkyBlockWorldData extends PersistentState {
             list.add(entry);
         }
         nbt.put("profiles", list);
-        nbt.putInt("dataVersion", 10);
+        nbt.putInt("dataVersion", 11);
         return nbt;
     }
 }

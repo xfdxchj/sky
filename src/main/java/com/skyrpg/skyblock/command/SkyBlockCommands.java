@@ -16,6 +16,8 @@ import com.skyrpg.skyblock.item.ItemDefinition;
 import com.skyrpg.skyblock.item.ItemRegistry;
 import com.skyrpg.skyblock.profile.PlayerProfile;
 import com.skyrpg.skyblock.profile.ProfileManager;
+import com.skyrpg.skyblock.profile.ManaManager;
+import com.skyrpg.skyblock.item.ItemAbilityManager;
 import com.skyrpg.skyblock.skill.SkillManager;
 import com.skyrpg.skyblock.skill.SkillType;
 import com.skyrpg.skyblock.skill.SkillRegistry;
@@ -275,6 +277,44 @@ public final class SkyBlockCommands {
                     }
                     return 1;
                 }))
+                .then(literal("mana").executes(context -> {
+                    var player = context.getSource().getPlayerOrThrow();
+                    PlayerProfile profile = ProfileManager.get(player);
+                    boolean inEnd = player.getServerWorld().getRegistryKey().equals(World.END);
+                    double current = profile.getCurrentMana(inEnd);
+                    double maximum = profile.getMaxMana(inEnd);
+                    double intelligence = Math.max(0.0, profile.getFinalStat(StatType.INTELLIGENCE, inEnd));
+                    double regen = maximum * 0.02 + intelligence / 50.0;
+                    context.getSource().sendFeedback(() -> Text.literal("Mana: "
+                            + String.format("%.1f", current) + "/" + String.format("%.1f", maximum)
+                            + " | Regen: " + String.format("%.2f", regen) + "/s"), false);
+                    return 1;
+                }).then(literal("add").requires(source -> source.hasPermissionLevel(2))
+                        .then(argument("amount", DoubleArgumentType.doubleArg(0.01)).executes(context -> {
+                            var player = context.getSource().getPlayerOrThrow();
+                            double amount = DoubleArgumentType.getDouble(context, "amount");
+                            if (!ManaManager.restore(player, amount)) {
+                                context.getSource().sendError(Text.literal("Could not restore Mana."));
+                                return 0;
+                            }
+                            PlayerProfile profile = ProfileManager.get(player);
+                            context.getSource().sendFeedback(() -> Text.literal("Mana: "
+                                    + String.format("%.1f", profile.getCurrentMana()) + "/"
+                                    + String.format("%.1f", profile.getMaxMana())), false);
+                            return 1;
+                        }))))
+                .then(literal("ability").then(literal("use")
+                        .then(argument("itemId", StringArgumentType.word()).executes(context -> {
+                            var player = context.getSource().getPlayerOrThrow();
+                            String itemId = StringArgumentType.getString(context, "itemId");
+                            ItemAbilityManager.Result result = ItemAbilityManager.use(player, itemId);
+                            if (!result.success()) {
+                                context.getSource().sendError(Text.literal(result.message()));
+                                return 0;
+                            }
+                            context.getSource().sendFeedback(() -> Text.literal(result.message()), false);
+                            return 1;
+                        }))))
                 .then(literal("coins")
                         .executes(context -> {
                             var player = context.getSource().getPlayerOrThrow();

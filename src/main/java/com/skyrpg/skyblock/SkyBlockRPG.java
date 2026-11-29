@@ -9,6 +9,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import com.skyrpg.skyblock.profile.ProfileManager;
 import com.skyrpg.skyblock.profile.PlayerHealthManager;
 import com.skyrpg.skyblock.profile.PlayerHealthRegenManager;
+import com.skyrpg.skyblock.profile.ManaManager;
+import com.skyrpg.skyblock.item.ItemAbilityManager;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import com.skyrpg.skyblock.stats.StatEffectManager;
 import com.skyrpg.skyblock.skill.SkillRegistry;
@@ -94,6 +96,8 @@ public final class SkyBlockRPG implements ModInitializer {
                 RegionManager.tick(player);
                 PlayerHealthManager.tick(player);
                 PlayerHealthRegenManager.tick(player);
+                ManaManager.tick(player);
+                ItemAbilityManager.tick(server);
             }
         });
 
@@ -127,6 +131,8 @@ public final class SkyBlockRPG implements ModInitializer {
             RegionManager.remove(handler.getPlayer());
             PlayerHealthManager.remove(handler.getPlayer());
             PlayerHealthRegenManager.remove(handler.getPlayer());
+            ManaManager.remove(handler.getPlayer());
+            ItemAbilityManager.remove(handler.getPlayer());
         });
 
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
@@ -134,11 +140,15 @@ public final class SkyBlockRPG implements ModInitializer {
             RegionManager.clear();
             PlayerHealthManager.clear();
             PlayerHealthRegenManager.clear();
+            ManaManager.clear();
+            ItemAbilityManager.clear(server);
         });
 
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             PlayerHealthManager.onRespawn(newPlayer);
             PlayerHealthRegenManager.onRespawn(newPlayer);
+            ManaManager.onRespawn(newPlayer);
+            ItemAbilityManager.remove(newPlayer);
         });
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
@@ -149,6 +159,7 @@ public final class SkyBlockRPG implements ModInitializer {
             }
             PlayerHealthManager.onJoin(player);
             PlayerHealthRegenManager.onJoin(player);
+            ManaManager.onJoin(player);
 
             // Hub routing is deliberately gated by a completed map assembly and
             // a separately validated, persistent landing point. Until then we

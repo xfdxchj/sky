@@ -26,7 +26,7 @@ import java.util.HashMap;
 
 /** Persistent SkyBlock profile data for one Minecraft player. */
 public final class PlayerProfile {
-    public static final int CURRENT_VERSION = 10;
+    public static final int CURRENT_VERSION = 11;
 
     private final UUID playerId;
     private String lastKnownName;
@@ -45,6 +45,7 @@ public final class PlayerProfile {
     private final Map<StatType, Integer> tuningAllocations = new EnumMap<>(StatType.class);
     private final Map<String, StatEffect> statEffects = new LinkedHashMap<>();
     private double currentHealth = 100.0;
+    private double currentMana = 100.0;
 
     public PlayerProfile(UUID playerId, String playerName) {
         this.playerId = playerId;
@@ -131,6 +132,33 @@ public final class PlayerProfile {
     }
 
     public PlayerStats getStats() { return stats; }
+
+    /** Maximum Mana is the 100 base pool plus final Intelligence. */
+    public double getMaxMana() { return getMaxMana(false); }
+    public double getMaxMana(boolean inEnd) {
+        double intelligence = getFinalStat(StatType.INTELLIGENCE, inEnd);
+        double value = 100.0 + (Double.isFinite(intelligence) ? intelligence : 0.0);
+        return Math.max(0.0, Math.min(1_000_000.0, value));
+    }
+    public double getCurrentMana() { return getCurrentMana(false); }
+    public double getCurrentMana(boolean inEnd) {
+        currentMana = clampMana(currentMana, getMaxMana(inEnd));
+        return currentMana;
+    }
+    public boolean setCurrentMana(double value) { return setCurrentMana(value, false); }
+    public boolean setCurrentMana(double value, boolean inEnd) {
+        if (!Double.isFinite(value)) return false;
+        currentMana = clampMana(value, getMaxMana(inEnd));
+        return true;
+    }
+    public void loadCurrentMana(double value) {
+        currentMana = Double.isFinite(value) ? clampMana(value, getMaxMana()) : getMaxMana();
+    }
+    public void initializeCurrentManaIfMissing() { currentMana = getMaxMana(); }
+    private static double clampMana(double value, double maximum) {
+        if (!Double.isFinite(value)) return maximum;
+        return Math.max(0.0, Math.min(maximum, value));
+    }
 
     /** Maximum RPG Health derived from the shared stat pipeline. */
     public double getMaxHealth() { return getMaxHealth(false); }
