@@ -1,6 +1,8 @@
 package com.skyrpg.skyblock.inventory;
 
 import com.skyrpg.skyblock.item.ItemDefinition;
+import com.skyrpg.skyblock.item.ItemInstance;
+import com.skyrpg.skyblock.item.ItemInstanceNbtCodec;
 import com.skyrpg.skyblock.item.ItemRegistry;
 import com.skyrpg.skyblock.item.ItemType;
 import com.skyrpg.skyblock.stats.StatModifier;
@@ -10,56 +12,149 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
+
 import java.util.*;
 
-/** Logical SkyBlock inventory, separate from vanilla's inventory. */
+/**
+ * Logical SkyBlock inventory, separate from vanilla's inventory.
+ *
+ * <p>The item container is instance-backed. The legacy ID/count view remains
+ * available as a read-only aggregation for existing Core and extension callers.</p>
+ */
 public final class PlayerInventory {
     public static final int CAPACITY = 36;
     public static final int ACCESSORY_BAG_CAPACITY = 18;
-    private final Map<String, Integer> items = new LinkedHashMap<>();
+
+    private final List<ItemInstance> instances = new ArrayList<>();
+    private final List<NbtCompound> quarantinedInstances = new ArrayList<>();
     private final EnumMap<EquipmentSlot, String> equipment = new EnumMap<>(EquipmentSlot.class);
     private final List<String> accessoryBag = new ArrayList<>();
     private final EnumMap<EquipmentSlot, String> reforges = new EnumMap<>(EquipmentSlot.class);
 
-    public Map<String, Integer> getItems() { return Collections.unmodifiableMap(items); }
+    /** Compatibility snapshot aggregated by definition ID; mutating it never mutates the inventory. */
+    public Map<String, Integer> getItems() {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (ItemInstance instance : instances) {
+            counts.merge(instance.definitionId().toString(), instance.count(), Integer::sum);
+        }
+        return Collections.unmodifiableMap(counts);
+    }
+
+    /** Stable per-stack view for instance-aware Core systems. */
+    public List<ItemInstance> getItemInstances() { return List.copyOf(instances); }
+
+    public Optional<ItemInstance> getItemInstance(UUID instanceId) {
+        if (instanceId == null) return Optional.empty();
+        return instances.stream().filter(item -> item.instanceId().equals(instanceId)).findFirst();
+    }
+
+    /** Replaces one existing stack while preserving its container position and identity. */
+    public boolean replaceItemInstance(ItemInstance replacement) {
+        if (replacement == null) return false;
+        for (int i = 0; i < instances.size(); i++) {
+            if (!instances.get(i).instanceId().equals(replacement.instanceId())) continue;
+            ItemDefinition definition = ItemRegistry.get(replacement.definitionId().toString()).orElse(null);
+            if (definition == null) return false;
+            try {
+                replacement.validateAgainst(definition);
+            } catch (IllegalArgumentException invalid) {
+                return false;
+            }
+            instances.set(i, replacement);
+            return true;
+        }
+        return false;
+    }
+
     public Map<EquipmentSlot, String> getEquipment() { return Collections.unmodifiableMap(equipment); }
     public List<String> getAccessoryBag() { return Collections.unmodifiableList(accessoryBag); }
     public Map<EquipmentSlot, String> getReforges() { return Collections.unmodifiableMap(reforges); }
     public String getReforge(EquipmentSlot slot) { return reforges.get(slot); }
+
     public void setReforge(EquipmentSlot slot, String reforgeId) {
         if (slot == null || slot == EquipmentSlot.ACCESSORY || reforgeId == null || reforgeId.isBlank()) return;
         reforges.put(slot, reforgeId.trim().toLowerCase(Locale.ROOT));
     }
-    public int getCount(String itemId) { return items.getOrDefault(itemId, 0); }
-    public int getUsedSlots() {
-        int slots = 0;
-        for (var entry : items.entrySet()) {
-            int max = ItemRegistry.get(entry.getKey()).map(ItemDefinition::maxStackSize).orElse(64);
-            slots += (int) (((long) entry.getValue() + max - 1L) / max);
+
+    public int getCount(String itemId) {
+        ItemDefinition definition = ItemRegistry.get(itemId).orElse(null);
+        if (definition == null) return 0;
+        int count = 0;
+        for (ItemInstance instance : instances) {
+            if (instance.definitionId().toString().equals(definition.id())
+                    || instance.definitionId().getPath().equals(definition.id())) {
+                count = Math.addExact(count, instance.count());
+            }
         }
-        return slots;
+        return count;
     }
 
+    public int getUsedSlots() { return instances.size(); }
+
+    /**
+     * Inserts ordinary, unmodified stacks. Existing compatible stacks are filled
+     * first; new stacks receive independent UUIDs. The operation is all-or-nothing.
+     */
     public boolean add(String itemId, int count) {
-        Optional<ItemDefinition> found = ItemRegistry.get(itemId);
-        if (found.isEmpty() || count <= 0) return false;
-        ItemDefinition def = found.get();
-        int current = getCount(def.id());
-        if (count > Integer.MAX_VALUE - current) return false;
-        int newCount = current + count;
-        int requiredSlots = (int) (((long) newCount + def.maxStackSize() - 1L) / def.maxStackSize());
-        int oldSlots = current == 0 ? 0 : (int) (((long) current + def.maxStackSize() - 1L) / def.maxStackSize());
-        if (getUsedSlots() - oldSlots + requiredSlots > CAPACITY) return false;
-        items.put(def.id(), newCount);
+        ItemDefinition definition = ItemRegistry.get(itemId).orElse(null);
+        if (definition == null || count <= 0) return false;
+
+        long current = getCount(definition.id());
+        if ((long) count + current > Integer.MAX_VALUE) return false;
+        int remaining = count;
+        int freeCapacity = (CAPACITY - instances.size()) * definition.maxStackSize();
+        for (ItemInstance instance : instances) {
+            if (instance.definitionId().getPath().equals(definition.id())
+                    && !instance.hasInstanceState()) {
+                freeCapacity += definition.maxStackSize() - instance.count();
+            }
+        }
+        if (remaining > freeCapacity) return false;
+
+        for (int i = 0; i < instances.size() && remaining > 0; i++) {
+            ItemInstance existing = instances.get(i);
+            if (!existing.definitionId().getPath().equals(definition.id())
+                    || existing.hasInstanceState() || existing.count() >= definition.maxStackSize()) continue;
+            int moved = Math.min(remaining, definition.maxStackSize() - existing.count());
+            ItemInstance addition = ItemInstance.create(definition, moved);
+            ItemInstance merged = existing.mergeFrom(addition, definition).orElse(null);
+            if (merged == null) return false;
+            instances.set(i, merged);
+            remaining -= moved;
+        }
+
+        while (remaining > 0) {
+            int stackSize = Math.min(remaining, definition.maxStackSize());
+            instances.add(ItemInstance.create(definition, stackSize));
+            remaining -= stackSize;
+        }
         return true;
     }
 
+    /** Removes a quantity from ordinary stacks; stateful stacks are never silently consumed. */
     public boolean remove(String itemId, int count) {
-        if (count <= 0) return false;
-        int current = getCount(itemId);
-        if (current < count) return false;
-        if (current == count) items.remove(itemId); else items.put(itemId, current - count);
-        return true;
+        ItemDefinition definition = ItemRegistry.get(itemId).orElse(null);
+        if (definition == null || count <= 0 || getCount(definition.id()) < count) return false;
+
+        int ordinaryAvailable = instances.stream()
+                .filter(item -> item.definitionId().getPath().equals(definition.id()) && !item.hasInstanceState())
+                .mapToInt(ItemInstance::count).sum();
+        if (ordinaryAvailable < count) return false;
+
+        int remaining = count;
+        for (int i = instances.size() - 1; i >= 0 && remaining > 0; i--) {
+            ItemInstance existing = instances.get(i);
+            if (!existing.definitionId().getPath().equals(definition.id()) || existing.hasInstanceState()) continue;
+            if (existing.count() <= remaining) {
+                remaining -= existing.count();
+                instances.remove(i);
+            } else {
+                ItemInstance.SplitResult split = existing.split(remaining);
+                instances.set(i, split.remainder());
+                remaining = 0;
+            }
+        }
+        return remaining == 0;
     }
 
     public boolean equip(String itemId) {
@@ -67,9 +162,9 @@ public final class PlayerInventory {
         if (def == null || !def.isEquippable() || getCount(def.id()) < 1) return false;
         EquipmentSlot slot = def.equipmentSlot();
         String previous = equipment.get(slot);
-        if (!remove(def.id(), 1)) return false;
-        if (previous != null && !add(previous, 1)) {
-            add(def.id(), 1);
+        if (previous != null && !add(previous, 1)) return false;
+        if (!remove(def.id(), 1)) {
+            if (previous != null) remove(previous, 1);
             return false;
         }
         equipment.put(slot, def.id());
@@ -158,14 +253,26 @@ public final class PlayerInventory {
 
     public NbtCompound toNbt() {
         NbtCompound nbt = new NbtCompound();
-        NbtList itemList = new NbtList();
-        items.forEach((id, count) -> {
+        nbt.putInt("formatVersion", 2);
+
+        NbtList encodedInstances = new NbtList();
+        for (ItemInstance instance : instances) encodedInstances.add(ItemInstanceNbtCodec.encode(instance));
+        nbt.put("instances", encodedInstances);
+
+        // Keep a derived legacy view for downgrade compatibility and existing external readers.
+        NbtList legacyItems = new NbtList();
+        getItems().forEach((id, count) -> {
             NbtCompound entry = new NbtCompound();
             entry.putString("id", id);
             entry.putInt("count", count);
-            itemList.add(entry);
+            legacyItems.add(entry);
         });
-        nbt.put("items", itemList);
+        nbt.put("items", legacyItems);
+
+        NbtList quarantine = new NbtList();
+        quarantinedInstances.forEach(tag -> quarantine.add(tag.copy()));
+        nbt.put("quarantinedInstances", quarantine);
+
         NbtCompound equipped = new NbtCompound();
         equipment.forEach((slot, id) -> equipped.putString(slot.id(), id));
         nbt.put("equipment", equipped);
@@ -180,13 +287,39 @@ public final class PlayerInventory {
 
     public static PlayerInventory fromNbt(NbtCompound nbt) {
         PlayerInventory inventory = new PlayerInventory();
-        NbtList list = nbt.getList("items", NbtElement.COMPOUND_TYPE);
-        for (int i = 0; i < list.size(); i++) {
-            NbtCompound entry = list.getCompound(i);
-            String id = entry.getString("id");
-            int count = entry.getInt("count");
-            if (count > 0) inventory.add(id, count);
+        if (nbt.contains("instances", NbtElement.LIST_TYPE)) {
+            NbtList stored = nbt.getList("instances", NbtElement.COMPOUND_TYPE);
+            for (int i = 0; i < stored.size(); i++) {
+                NbtCompound raw = stored.getCompound(i).copy();
+                try {
+                    ItemInstance instance = ItemInstanceNbtCodec.decode(raw);
+                    if (inventory.instances.size() >= CAPACITY) {
+                        inventory.quarantinedInstances.add(raw);
+                    } else {
+                        inventory.instances.add(instance);
+                    }
+                } catch (RuntimeException invalid) {
+                    inventory.quarantinedInstances.add(raw);
+                }
+            }
+        } else {
+            // Legacy ID/count inventories are upgraded in memory; the next save writes instance NBT.
+            NbtList legacy = nbt.getList("items", NbtElement.COMPOUND_TYPE);
+            for (int i = 0; i < legacy.size(); i++) {
+                NbtCompound entry = legacy.getCompound(i);
+                String id = entry.getString("id");
+                int count = entry.getInt("count");
+                if (count > 0 && !inventory.add(id, count)) {
+                    NbtCompound overflow = entry.copy();
+                    overflow.putString("quarantineReason", "legacy_inventory_capacity_or_definition_error");
+                    inventory.quarantinedInstances.add(overflow);
+                }
+            }
         }
+
+        NbtList quarantined = nbt.getList("quarantinedInstances", NbtElement.COMPOUND_TYPE);
+        for (int i = 0; i < quarantined.size(); i++) inventory.quarantinedInstances.add(quarantined.getCompound(i).copy());
+
         NbtCompound equipped = nbt.getCompound("equipment");
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             if (slot == EquipmentSlot.ACCESSORY) continue;
@@ -204,10 +337,12 @@ public final class PlayerInventory {
         for (int i = 0; i < accessories.size() && inventory.accessoryBag.size() < ACCESSORY_BAG_CAPACITY; i++) {
             String id = accessories.getString(i);
             ItemDefinition def = ItemRegistry.get(id).orElse(null);
-            if (def != null && def.type() == ItemType.ACCESSORY) {
-                inventory.accessoryBag.add(def.id());
-            }
+            if (def != null && def.type() == ItemType.ACCESSORY) inventory.accessoryBag.add(def.id());
         }
         return inventory;
+    }
+
+    public List<NbtCompound> getQuarantinedInstances() {
+        return quarantinedInstances.stream().map(NbtCompound::copy).toList();
     }
 }
