@@ -3,6 +3,7 @@ package com.skyrpg.skyblock.api;
 import com.skyrpg.skyblock.profile.ProfileManager;
 import com.skyrpg.skyblock.stats.StatType;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.world.World;
 import java.util.Arrays;
 import java.util.List;
 
@@ -22,7 +23,7 @@ public final class StatAPI {
 
     public static double getFinal(ServerPlayerEntity player, StatType stat) {
         if (player == null || stat == null) return 0.0;
-        return ProfileManager.get(player).getFinalStat(stat);
+        return ProfileManager.get(player).getFinalStat(stat, player.getServerWorld().getRegistryKey() == World.END);
     }
 
     public static List<StatType> getSupportedStats() {
