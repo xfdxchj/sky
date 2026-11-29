@@ -1,0 +1,16 @@
+{
+  "id": "glacite_jewel",
+  "name": "Glacite Jewel",
+  "rarity": "RARE",
+  "type": "MATERIAL",
+  "max_stack_size": 64,
+  "stats": {},
+  "lore": [
+    "It is said that there is a lost village made of Glacite, deep under the Dwarven Mines."
+  ],
+  "reforgeable": false,
+  "source_type": "hypixel-skyblock-wiki",
+  "source_url": "https://hypixelskyblock.minecraft.wiki/w/Glacite_Walker",
+  "source_checked": "2026-11-29",
+  "hypixel_item_id": "GLACITE_JEWEL"
+}
