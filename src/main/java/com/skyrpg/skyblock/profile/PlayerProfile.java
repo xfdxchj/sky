@@ -238,6 +238,28 @@ public final class PlayerProfile {
      */
     public java.util.List<StatModifier> getStatModifiers() {
         java.util.List<StatModifier> modifiers = new java.util.ArrayList<>(inventory.getStatModifiers());
+
+        // Glacite Armor: Expert Miner is active only while all four exact
+        // armor pieces are equipped. The bonus scales with the current Mining
+        // skill level and is derived, never persisted as a second stat value.
+        Map<com.skyrpg.skyblock.inventory.EquipmentSlot, String> equipped = inventory.getEquipment();
+        boolean fullGlaciteSet =
+                "glacite_helmet".equals(equipped.get(com.skyrpg.skyblock.inventory.EquipmentSlot.HELMET))
+                && "glacite_chestplate".equals(equipped.get(com.skyrpg.skyblock.inventory.EquipmentSlot.CHESTPLATE))
+                && "glacite_leggings".equals(equipped.get(com.skyrpg.skyblock.inventory.EquipmentSlot.LEGGINGS))
+                && "glacite_boots".equals(equipped.get(com.skyrpg.skyblock.inventory.EquipmentSlot.BOOTS));
+        if (fullGlaciteSet) {
+            var miningSkill = SkillRegistry.get(SkillType.MINING.identifier()).orElse(null);
+            if (miningSkill != null) {
+                int miningLevel = miningSkill.levelFromTotalXp(getSkillExperience(SkillType.MINING));
+                if (miningLevel > 0) {
+                    modifiers.add(new StatModifier("equipment:set:glacite:expert_miner",
+                            StatType.MINING_SPEED, 2.0 * miningLevel,
+                            StatModifier.Operation.ADDITIVE, StatSource.EQUIPMENT));
+                }
+            }
+        }
+
         int accessoryPower = getAccessoryPower();
         modifiers.addAll(AccessoryPowerManager.getPowerModifiers(selectedPower, accessoryPower));
         for (SkillStatReward reward : SkillStatRewardRegistry.all()) {
