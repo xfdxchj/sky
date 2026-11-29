@@ -9,6 +9,7 @@ A single-player, Hypixel SkyBlock-inspired Fabric mod foundation.
 - [First playable slice quick start](docs/QUICK_START_PLAYABLE_SLICE.md): new-player → Jerry → starter sword → Graveyard combat quest.
 - [VS-3 / VS-4 combat quest test plan](docs/VS3_COMBAT_QUEST_SLICE_TEST_PLAN.md): build and in-game acceptance steps.
 - [Integrated world save audit](docs/INTEGRATED_WORLD_SAVE_AUDIT.md): repository-level audit of the uploaded Hub + 10-region world save, coordinate layout, privacy hygiene and remaining compatibility checks.
+- [World save migration to 1.21.1](docs/WORLD_SAVE_MIGRATION_1_21_1.md): approved backup-first DataFixer migration procedure; preserves all original destination coordinates and requires vanilla validation before mod integration.
 - [SkyBlock world and teleport architecture](docs/SKYBLOCK_WORLD_AND_TELEPORT_ARCHITECTURE.md): one integrated vanilla save with separated coordinate destinations and teleport-first navigation.
 - [World map reconstruction plan](docs/VS_WORLD_MAP_IMPLEMENTATION_PLAN.md): Private Island, Hub and later islands, updated for the teleport-first layout.
 - [Hub map intake and slicing](docs/HUB_MAP_INTAKE_AND_SLICING.md): legacy workflow for standalone NBT structures only; superseded for the integrated world save.
