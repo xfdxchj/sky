@@ -1,0 +1,20 @@
+{
+  "id": "ender_helmet",
+  "name": "Ender Helmet",
+  "rarity": "EPIC",
+  "type": "ARMOR",
+  "max_stack_size": 1,
+  "equipment_slot": "helmet",
+  "stats": {
+    "health": 20,
+    "defense": 35
+  },
+  "lore": [
+    "All stats are doubled while in The End."
+  ],
+  "reforgeable": true,
+  "source_type": "hypixel-skyblock-wiki",
+  "source_url": "https://hypixelskyblock.minecraft.wiki/w/Ender_Armor",
+  "source_checked": "2026-11-29",
+  "hypixel_item_id": "END_HELMET"
+}
