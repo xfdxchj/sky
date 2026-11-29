@@ -56,7 +56,7 @@ tasks.register('prepareBundledMapResources') {
                     '--slice-x', '96', '--slice-y', '64', '--slice-z', '96'
         }
 
-        def structureDir = new File(outputDir, 'data/skyblockrpg/structures')
+        def structureDir = new File(outputDir, 'data/skyblockrpg/structure')
         def manifestDir = new File(outputDir, 'data/skyblockrpg/skyblock/structures')
         structureDir.mkdirs()
         manifestDir.mkdirs()
