@@ -1,12 +1,10 @@
 package com.skyrpg.skyblock.hub;
 
 import com.skyrpg.skyblock.SkyBlockRPG;
-import com.skyrpg.skyblock.map.MapDefinition;
-import com.skyrpg.skyblock.map.MapRegistry;
-import com.skyrpg.skyblock.map.MapWorldData;
 import com.skyrpg.skyblock.npc.NpcDefinition;
 import com.skyrpg.skyblock.npc.NpcManager;
 import com.skyrpg.skyblock.npc.NpcRegistry;
+import com.skyrpg.skyblock.world.SkyBlockWorldResolver;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
@@ -47,27 +45,13 @@ public final class HubNpcManager {
         if (poi == null || !poi.category().equals("npc")) return fail("Unknown Hub NPC point of interest: " + poiId);
         NpcDefinition npc = NpcRegistry.get(npcId).orElse(null);
         if (npc == null) return fail("Unknown NPC definition: " + npcId);
-        MapDefinition map = MapRegistry.get("hub").orElse(null);
-        MapWorldData.Record record = MapWorldData.get(player.getServer()).get("hub");
-        if (map == null || record == null || record.status() != MapWorldData.Status.COMPLETE)
-            return fail("Hub map must be fully assembled before placing NPCs.");
-
         ServerWorld world = player.getServerWorld();
         String dimension = world.getRegistryKey().getValue().toString();
-        if (!dimension.equals(record.dimension()) || !dimension.equals(poi.dimension()))
-            return fail("The NPC location must be in the assembled Hub map's configured dimension.");
+        if (!SkyBlockWorldResolver.isSkyBlockWorld(world) || !dimension.equals(poi.dimension()))
+            return fail("NPCs can only be placed at real POI positions in the marked SkyBlock Overworld.");
         BlockPos pos = BlockPos.ofFloored(x, y, z);
-        if (pos.getX() < record.originX() || pos.getX() >= (long) record.originX() + map.sizeX()
-                || pos.getY() < record.originY() || pos.getY() >= (long) record.originY() + map.sizeY()
-                || pos.getZ() < record.originZ() || pos.getZ() >= (long) record.originZ() + map.sizeZ())
-            return fail("NPC location is outside the assembled Hub map bounds.");
-        if (requirePlayerAtLocation) {
-            BlockPos playerPos = player.getBlockPos();
-            if (playerPos.getX() < record.originX() || playerPos.getX() >= (long) record.originX() + map.sizeX()
-                    || playerPos.getY() < record.originY() || playerPos.getY() >= (long) record.originY() + map.sizeY()
-                    || playerPos.getZ() < record.originZ() || playerPos.getZ() >= (long) record.originZ() + map.sizeZ())
-                return fail("You must stand inside the assembled Hub map. The POI reference coordinates are not local spawn coordinates.");
-        }
+        if (requirePlayerAtLocation && !BlockPos.ofFloored(player.getX(), player.getY(), player.getZ()).equals(pos))
+            return fail("Stand at the real NPC position before placing it, or record a measured POI anchor first.");
         if (!world.getBlockState(pos.down()).isSolidBlock(world, pos.down())
                 || !world.getBlockState(pos).isAir() || !world.getBlockState(pos.up()).isAir())
             return fail("NPC placement requires a solid floor and two clear blocks above the recorded feet position.");
