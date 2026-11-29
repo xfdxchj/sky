@@ -6,6 +6,9 @@ import com.skyrpg.skyblock.hub.HubManager;
 import com.skyrpg.skyblock.warp.WarpDefinition;
 import com.skyrpg.skyblock.warp.WarpManager;
 import com.skyrpg.skyblock.warp.WarpRegistry;
+import com.skyrpg.skyblock.region.RegionDefinition;
+import com.skyrpg.skyblock.region.RegionManager;
+import com.skyrpg.skyblock.region.RegionRegistry;
 import com.skyrpg.skyblock.island.PrivateIslandManager;
 import com.skyrpg.skyblock.inventory.EquipmentSlot;
 import com.skyrpg.skyblock.item.ItemRegistry;
@@ -45,6 +48,7 @@ public final class GuiMenuManager {
         button(inventory, 22, Items.AMETHYST_SHARD, "Accessories", "Manage your Accessory Bag", actions, "accessories");
         button(inventory, 18, Items.GRASS_BLOCK, "Create Private Island", "Create your own persistent island", actions, "island_create");
         button(inventory, 24, Items.OAK_DOOR, "Private Island Home", "Return to your existing island", actions, "island_home");
+        button(inventory, 6, Items.FILLED_MAP, "Regions", "View discovered and undiscovered regions", actions, "regions");
         button(inventory, 8, Items.COMPASS, "Fast Travel", "Travel to unlocked SkyBlock destinations", actions, "warps");
         button(inventory, 26, Items.COMPASS, "Hub", "Return to the public Hub", actions, "hub_visit");
         open(player, inventory, "main", "SkyBlock Menu", actions);
@@ -94,6 +98,48 @@ public final class GuiMenuManager {
                 "View more destinations", actions, "warps_page:" + (safePage + 1));
         button(inventory, 22, Items.OAK_DOOR, "Back", "Return to the SkyBlock Menu", actions, "main");
         open(player, inventory, "warps", "Fast Travel", actions);
+    }
+
+    /** Region journal: shows registered areas and the player's persistent discovery state. */
+    private static void openRegions(ServerPlayerEntity player, int page) {
+        var regions = RegionRegistry.all().stream()
+                .sorted(java.util.Comparator.comparing(RegionDefinition::displayName, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+        var profile = ProfileManager.get(player);
+        RegionDefinition current = RegionManager.getCurrent(player);
+        int pageSize = 14;
+        int pageCount = Math.max(1, (regions.size() + pageSize - 1) / pageSize);
+        int safePage = Math.max(0, Math.min(page, pageCount - 1));
+        int[] slots = {9, 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 23, 24, 25};
+        SimpleInventory inventory = new SimpleInventory(27);
+        Map<Integer, String> actions = new HashMap<>();
+
+        set(inventory, 4, Items.FILLED_MAP, "Region Journal",
+                "Discovered: " + profile.getDiscoveredRegions().size() + "/" + regions.size(),
+                "Current region: " + (current == null ? "Unknown" : current.displayName()),
+                "Discover regions by entering their boundaries.");
+        int start = safePage * pageSize;
+        int end = Math.min(regions.size(), start + pageSize);
+        for (int i = start; i < end; i++) {
+            RegionDefinition region = regions.get(i);
+            boolean discovered = profile.hasDiscoveredRegion(region.id());
+            boolean here = current != null && current.id().equals(region.id());
+            set(inventory, slots[i - start], discovered ? Items.MAP : Items.GRAY_DYE,
+                    (here ? "[Here] " : "") + region.displayName(),
+                    discovered ? "Discovered" : "Not discovered",
+                    "Region ID: " + region.id(),
+                    here ? "You are currently in this region" : discovered ? "Previously explored" : "Enter this area to discover it");
+        }
+        if (regions.isEmpty()) {
+            set(inventory, 13, Items.BARRIER, "No regions registered",
+                    "Region data will appear here when region definitions are added.");
+        }
+        if (safePage > 0) button(inventory, 18, Items.ARROW, "Previous Page",
+                "View previous regions", actions, "regions_page:" + (safePage - 1));
+        if (safePage + 1 < pageCount) button(inventory, 26, Items.ARROW, "Next Page",
+                "View more regions", actions, "regions_page:" + (safePage + 1));
+        button(inventory, 22, Items.OAK_DOOR, "Back", "Return to the SkyBlock Menu", actions, "main");
+        open(player, inventory, "regions", "Region Journal", actions);
     }
 
     private static void openProfile(ServerPlayerEntity player) {
@@ -263,6 +309,11 @@ public final class GuiMenuManager {
             openWarps(player, page);
             return;
         }
+        if (action.startsWith("regions_page:")) {
+            int page = Integer.parseInt(action.substring("regions_page:".length()));
+            openRegions(player, page);
+            return;
+        }
         if (action.startsWith("bank_deposit:") || action.startsWith("bank_withdraw:")) {
             String[] parts = action.split(":", 2);
             long amount = Long.parseLong(parts[1]);
@@ -331,6 +382,7 @@ public final class GuiMenuManager {
         switch (action) {
             case "main" -> openMain(player);
             case "warps" -> openWarps(player, 0);
+            case "regions" -> openRegions(player, 0);
             case "profile" -> openProfile(player);
             case "bank" -> openBank(player);
             case "blacksmith" -> openBlacksmith(player);
