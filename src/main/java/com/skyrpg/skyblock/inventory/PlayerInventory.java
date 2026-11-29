@@ -248,10 +248,11 @@ public final class PlayerInventory {
     }
 
     public boolean unequip(EquipmentSlot slot) {
-        UUID ref = equipmentRefs.get(slot);
-        if (ref == null || !insertExisting(ref)) return false;
-        equipmentRefs.remove(slot);
-        return true;
+        UUID ref = equipmentRefs.remove(slot);
+        if (ref == null) return false;
+        if (insertExisting(ref)) return true;
+        equipmentRefs.put(slot, ref);
+        return false;
     }
 
     /** Moves one accessory instance into the bag without changing its identity. */
@@ -287,9 +288,10 @@ public final class PlayerInventory {
             UUID ref = accessoryRefs.get(i);
             ItemInstance item = instances.get(ref);
             if (item != null && matchesDefinition(item, definition)) {
-                if (!insertExisting(ref)) return false;
                 accessoryRefs.remove(i);
-                return true;
+                if (insertExisting(ref)) return true;
+                accessoryRefs.add(i, ref);
+                return false;
             }
         }
         return false;
