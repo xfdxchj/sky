@@ -1,0 +1,39 @@
+{
+  "id": "glacite_walker",
+  "name": "Glacite Walker",
+  "entity_type": "",
+  "spawn_entity_type": "minecraft:zombie",
+  "level": 24,
+  "health": 888,
+  "damage": 300,
+  "defense": 1000,
+  "coin_reward": 8,
+  "combat_xp_reward": 36,
+  "source_type": "hypixel-skyblock-wiki",
+  "source_url": "https://hypixelskyblock.minecraft.wiki/w/Glacite_Walker",
+  "retrieved_at": "2026-11-29",
+  "confidence": "Current wiki page lists Lv24, 888 HP, 1000 Defense, 300 Damage, 36 Combat XP and 8 coins. Drop chances are listed as 0.5% each.",
+  "family_id": "glacite_walker",
+  "category": "hostile",
+  "mob_types": [
+    "glacial",
+    "humanoid"
+  ],
+  "area": "great_ice_wall",
+  "drops": [
+    {
+      "item_id": "glacite_jewel",
+      "min_count": 0,
+      "max_count": 1,
+      "chance": 0.005,
+      "drop_type": "item"
+    },
+    {
+      "item_id": "glacite_armor_piece",
+      "min_count": 0,
+      "max_count": 1,
+      "chance": 0.005,
+      "drop_type": "item"
+    }
+  ]
+}
