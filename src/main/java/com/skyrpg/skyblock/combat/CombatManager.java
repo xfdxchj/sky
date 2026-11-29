@@ -57,7 +57,7 @@ public final class CombatManager {
         ItemDefinition weapon = ItemRegistry.get(weaponId).orElse(null);
         if (weapon == null) return false;
 
-        boolean inEnd = world.getRegistryKey() == World.END;
+        boolean inEnd = world.getRegistryKey().equals(World.END);
         double weaponDamage = profile.getFinalStat(StatType.DAMAGE, inEnd);
         double critChance = CombatMath.critChance(profile.getFinalStat(StatType.CRIT_CHANCE, inEnd));
         boolean critical = world.getRandom().nextDouble() * 100.0 < critChance;
