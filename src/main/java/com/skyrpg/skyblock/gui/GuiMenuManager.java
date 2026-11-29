@@ -51,7 +51,9 @@ public final class GuiMenuManager {
     }
 
     private static void openWarps(ServerPlayerEntity player, int page) {
-        var warps = WarpRegistry.all().stream().toList();
+        var warps = WarpRegistry.all().stream().filter(WarpDefinition::enabled)
+                .sorted(java.util.Comparator.comparing(WarpDefinition::displayName, String.CASE_INSENSITIVE_ORDER))
+                .toList();
         int pageSize = 14;
         int pageCount = Math.max(1, (warps.size() + pageSize - 1) / pageSize);
         int safePage = Math.max(0, Math.min(page, pageCount - 1));
@@ -82,8 +84,9 @@ public final class GuiMenuManager {
             if (unlocked) actions.put(slot, "warp:" + warp.id());
         }
         if (warps.isEmpty()) {
-            set(inventory, 13, Items.BARRIER, "No destinations registered",
-                    "Add definitions under data/skyblockrpg/skyblock/warps.");
+            set(inventory, 13, Items.BARRIER, "No destinations available yet",
+                    "Fast Travel destinations will appear here when their map locations are ready.",
+                    "Use Hub and Private Island from the main menu in the meantime.");
         }
         if (safePage > 0) button(inventory, 18, Items.ARROW, "Previous Page",
                 "View previous destinations", actions, "warps_page:" + (safePage - 1));
