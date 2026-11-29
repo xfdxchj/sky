@@ -27,13 +27,6 @@
       "max_count": 1,
       "chance": 0.005,
       "drop_type": "item"
-    },
-    {
-      "item_id": "glacite_armor_piece",
-      "min_count": 0,
-      "max_count": 1,
-      "chance": 0.005,
-      "drop_type": "item"
     }
   ]
 }
