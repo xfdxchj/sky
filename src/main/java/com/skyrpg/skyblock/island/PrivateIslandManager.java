@@ -1,6 +1,7 @@
 package com.skyrpg.skyblock.island;
 
 import com.skyrpg.skyblock.world.SkyBlockWorldResolver;
+import com.skyrpg.skyblock.world.IntegratedWorldMapBounds;
 import com.skyrpg.skyblock.world.WorldRegionBounds;
 import com.skyrpg.skyblock.map.MapDefinition;
 import com.skyrpg.skyblock.map.MapRegistry;
@@ -60,6 +61,12 @@ public final class PrivateIslandManager {
                 world.getRegistryKey().getValue().toString(),
                 centerX - RADIUS, SURFACE_Y - THICKNESS - 2, centerZ - RADIUS,
                 centerX + RADIUS, SURFACE_Y + 64, centerZ + RADIUS);
+        var publicMapOverlap = IntegratedWorldMapBounds.overlappingDestination(islandBounds);
+        if (publicMapOverlap.isPresent()) {
+            return new CreationResult(false, false,
+                    "Private island allocation overlaps integrated public destination '"
+                            + publicMapOverlap.get() + "'. No island was created.", null);
+        }
         for (MapWorldData.Record allocated : MapWorldData.get(player.getServer()).all()) {
             if (!allocated.dimension().equals(islandBounds.dimension())) continue;
             MapDefinition map = MapRegistry.get(allocated.mapId()).orElse(null);
