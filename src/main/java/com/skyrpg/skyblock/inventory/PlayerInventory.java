@@ -139,7 +139,7 @@ public final class PlayerInventory {
             }
         });
         for (String id : getEffectiveAccessories()) {
-            addItemModifiers(result, "accessory:" + id, id, StatSource.ACCESSORY);
+            addItemModifiers(result, "accessory:" + id, id, StatSource.ACCESSORY, 1.0);
         }
         return List.copyOf(result);
     }
