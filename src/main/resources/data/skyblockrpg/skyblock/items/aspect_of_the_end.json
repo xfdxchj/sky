@@ -1,0 +1,22 @@
+{
+  "id": "aspect_of_the_end",
+  "name": "Aspect of the End",
+  "rarity": "RARE",
+  "type": "WEAPON",
+  "max_stack_size": 1,
+  "equipment_slot": "weapon",
+  "stats": {
+    "damage": 100,
+    "strength": 100
+  },
+  "lore": [
+    "Instant Transmission: teleport up to 8 blocks in the direction you face.",
+    "Grants +50 Speed for 3 seconds after teleporting.",
+    "Mana Cost: 50"
+  ],
+  "reforgeable": true,
+  "source_type": "hypixel-skyblock-wiki",
+  "source_url": "https://hypixelskyblock.minecraft.wiki/w/Aspect_of_the_End",
+  "source_checked": "2026-11-29",
+  "hypixel_item_id": "ASPECT_OF_THE_END"
+}
