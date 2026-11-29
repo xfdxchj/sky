@@ -35,7 +35,7 @@ Existing Graveyard, Crypts, End and Spider's Den mob definitions also contain so
 
 ## Important runtime limitations
 
-- The item data models static stats and text. Glacite Armor's four-piece Expert Miner bonus is now active: +2 Mining Speed per Mining level, derived only while all four exact pieces are equipped. Special abilities (for example Aspect of the End's Instant Transmission), conditional island multipliers (Ender Armor), and item-specific combat modifiers still require dedicated runtime implementations. Lore text is not a substitute for behavior.
+- The item data models static stats and text. Glacite Armor's four-piece Expert Miner bonus is now active: +2 Mining Speed per Mining level, derived only while all four exact pieces are equipped. Its level input currently uses Core's generic Mining skill XP curve; that curve is not yet a verified Hypixel XP table. Special abilities (for example Aspect of the End's Instant Transmission), conditional island multipliers (Ender Armor), and item-specific combat modifiers still require dedicated runtime implementations. Lore text is not a substitute for behavior.
 - The current mob drop system grants only drops whose item IDs resolve in `ItemRegistry`. A wiki drop whose item definition has not yet been imported is intentionally skipped.
 - The current generic mob entity mappings are visual approximations using vanilla entity types. They do not reproduce Hypixel models, AI, immunities, or spawn logic yet.
 - Imported data is a static snapshot bundled with the mod. No live API request is made in-game, so single-player gameplay works offline and cannot unexpectedly change due to upstream API updates.
