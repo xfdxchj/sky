@@ -4,7 +4,7 @@ package com.skyrpg.skyblock.region;
 public record RegionDefinition(
         String id, String displayName, String dimension,
         double minX, double minY, double minZ,
-        double maxX, double maxY, double maxZ, int priority) {
+        double maxX, double maxY, double maxZ, int priority, boolean enabled) {
 
     public RegionDefinition {
         if (id == null || id.isBlank()) throw new IllegalArgumentException("Region id cannot be blank");
