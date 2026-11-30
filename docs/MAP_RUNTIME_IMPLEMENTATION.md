@@ -59,7 +59,7 @@ The repository copy's `level.dat` reports DataVersion 2584 / 1.16.4. The owner c
 
 1. In the integrated save, run `/skyblock hub enable-world` as an operator.
 2. Stand at the real Hub entrance and run `/skyblock hub setspawn`.
-3. Measure and register each destination's actual safe landing and unlock rules before enabling its warp.
+3. Visit each actual destination in-game and run `/skyblock warp set <id> <display name>` from a safe standing position. Use stable IDs such as `gold_mine`, `deep_caverns`, `dwarven_mines`, `crystal_hollows`, `the_park`, `spiders_den`, `the_end`, `crimson_isle`, `farming_islands` and `dungeon_hub`. Only these measured points appear in Fast Travel.
 4. Record Hub POI anchors in-world before placing service NPCs.
 5. Test first join, rejoin-to-Hub, Hub return, warps, explicit island creation and island return in Minecraft 1.21.1.
 6. Inspect the five flagged chunk entries without modifying the original save.
