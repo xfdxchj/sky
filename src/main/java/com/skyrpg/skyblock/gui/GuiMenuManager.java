@@ -6,6 +6,7 @@ import com.skyrpg.skyblock.hub.HubManager;
 import com.skyrpg.skyblock.warp.WarpDefinition;
 import com.skyrpg.skyblock.warp.WarpManager;
 import com.skyrpg.skyblock.warp.WarpRegistry;
+import com.skyrpg.skyblock.warp.IntegratedWarpData;
 import com.skyrpg.skyblock.region.RegionDefinition;
 import com.skyrpg.skyblock.region.RegionManager;
 import com.skyrpg.skyblock.region.RegionRegistry;
@@ -55,8 +56,18 @@ public final class GuiMenuManager {
     }
 
     private static void openWarps(ServerPlayerEntity player, int page) {
-        var warps = WarpRegistry.all().stream().filter(WarpDefinition::enabled)
-                .sorted(java.util.Comparator.comparing(WarpDefinition::displayName, String.CASE_INSENSITIVE_ORDER))
+        record WarpEntry(String id, String name, String description, String requiredRegionId, boolean enabled) {}
+        Map<String, WarpEntry> entries = new java.util.LinkedHashMap<>();
+        for (WarpDefinition warp : WarpRegistry.all()) {
+            if (warp.enabled()) entries.put(warp.id().toLowerCase(java.util.Locale.ROOT),
+                    new WarpEntry(warp.id(), warp.displayName(), warp.description(), warp.requiredRegionId(), true));
+        }
+        for (IntegratedWarpData.Point point : IntegratedWarpData.get(player.getServer()).all()) {
+            entries.put(point.id().toLowerCase(java.util.Locale.ROOT),
+                    new WarpEntry(point.id(), point.name(), "Measured in the integrated world", "", true));
+        }
+        var warps = entries.values().stream()
+                .sorted(java.util.Comparator.comparing(WarpEntry::name, String.CASE_INSENSITIVE_ORDER))
                 .toList();
         int pageSize = 14;
         int pageCount = Math.max(1, (warps.size() + pageSize - 1) / pageSize);
@@ -68,12 +79,11 @@ public final class GuiMenuManager {
 
         set(inventory, 4, Items.COMPASS, "Fast Travel",
                 "Page " + (safePage + 1) + "/" + pageCount,
-                "Unlocked destinations can be selected below.",
-                "Locked destinations require discovering their region.");
+                "Only configured destinations with measured safe points appear.");
         int start = safePage * pageSize;
         int end = Math.min(warps.size(), start + pageSize);
         for (int i = start; i < end; i++) {
-            WarpDefinition warp = warps.get(i);
+            WarpEntry warp = warps.get(i);
             boolean unlocked = warp.requiredRegionId().isBlank()
                     || profile.hasDiscoveredRegion(warp.requiredRegionId());
             int slot = slots[i - start];
@@ -81,7 +91,7 @@ public final class GuiMenuManager {
                     ? "No region requirement"
                     : "Requires discovery: " + warp.requiredRegionId();
             set(inventory, slot, unlocked ? Items.COMPASS : Items.BARRIER,
-                    (unlocked ? "" : "[Locked] ") + warp.displayName(),
+                    (unlocked ? "" : "[Locked] ") + warp.name(),
                     requirement,
                     warp.description().isBlank() ? "Configured SkyBlock destination" : warp.description(),
                     unlocked ? "Click to travel" : "Discover the required region first");
@@ -89,8 +99,8 @@ public final class GuiMenuManager {
         }
         if (warps.isEmpty()) {
             set(inventory, 13, Items.BARRIER, "No destinations available yet",
-                    "Fast Travel destinations will appear here when their map locations are ready.",
-                    "Use Hub and Private Island from the main menu in the meantime.");
+                    "An operator must stand at each verified landing point and record it with /skyblock warp set <id> <name>.",
+                    "No guessed destination coordinates are used.");
         }
         if (safePage > 0) button(inventory, 18, Items.ARROW, "Previous Page",
                 "View previous destinations", actions, "warps_page:" + (safePage - 1));
