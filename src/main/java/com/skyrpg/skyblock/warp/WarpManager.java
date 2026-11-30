@@ -19,38 +19,49 @@ public final class WarpManager {
     public static WarpResult teleport(ServerPlayerEntity player, String warpId) {
         if (player == null || player.getServer() == null
                 || SkyBlockWorldResolver.resolve(player.getServer()) == null) {
-            return fail("Warps require the dedicated void-based SkyBlock world preset.");
+            return fail("Warps require an explicitly marked integrated SkyBlock world or the legacy void preset.");
         }
 
-        WarpDefinition warp = WarpRegistry.get(warpId).orElse(null);
-        if (warp == null) return fail("Unknown warp: " + warpId);
-        if (!warp.enabled()) return fail("This destination is not available yet.");
-        if (!warp.requiredRegionId().isBlank()
-                && !ProfileManager.get(player).hasDiscoveredRegion(warp.requiredRegionId()))
-            return fail("Warp locked. Discover region '" + warp.requiredRegionId() + "' first.");
+        WarpDefinition definition = WarpRegistry.get(warpId).orElse(null);
+        IntegratedWarpData.Point recorded = IntegratedWarpData.get(player.getServer()).get(warpId).orElse(null);
+        if (definition == null && recorded == null) return fail("Unknown warp: " + warpId);
+        if (definition != null && !definition.enabled() && recorded == null)
+            return fail("This destination is not available yet.");
+        if (definition != null && !definition.requiredRegionId().isBlank()
+                && !ProfileManager.get(player).hasDiscoveredRegion(definition.requiredRegionId()))
+            return fail("Warp locked. Discover region '" + definition.requiredRegionId() + "' first.");
 
-        Identifier dimensionId = Identifier.tryParse(warp.dimension());
-        if (dimensionId == null) return fail("Warp has an invalid dimension: " + warp.dimension());
+        String dimension = recorded != null ? recorded.dimension() : definition.dimension();
+        double x = recorded != null ? recorded.x() : definition.x();
+        double y = recorded != null ? recorded.y() : definition.y();
+        double z = recorded != null ? recorded.z() : definition.z();
+        float yaw = recorded != null ? recorded.yaw() : definition.yaw();
+        float pitch = recorded != null ? recorded.pitch() : definition.pitch();
+        String displayName = recorded != null ? recorded.name() : definition.displayName();
+        String description = recorded != null ? "operator-recorded landing point" : definition.description();
+
+        Identifier dimensionId = Identifier.tryParse(dimension);
+        if (dimensionId == null) return fail("Warp has an invalid dimension: " + dimension);
         RegistryKey<World> worldKey = RegistryKey.of(RegistryKeys.WORLD, dimensionId);
         ServerWorld targetWorld = player.getServer().getWorld(worldKey);
-        if (targetWorld == null) return fail("Warp dimension is not loaded: " + warp.dimension());
+        if (targetWorld == null) return fail("Warp dimension is not loaded: " + dimension);
         if (!SkyBlockWorldResolver.isSkyBlockWorld(targetWorld))
-            return fail("SkyBlock destinations must be placed in the dedicated SkyBlock overworld.");
+            return fail("SkyBlock destinations must be placed in the marked SkyBlock Overworld.");
 
-        if (warp.y() < targetWorld.getBottomY() || warp.y() >= targetWorld.getTopY())
+        if (y < targetWorld.getBottomY() || y >= targetWorld.getTopY())
             return fail("Warp Y coordinate is outside the target world's build height.");
-        BlockPos targetPos = BlockPos.ofFloored(warp.x(), warp.y(), warp.z());
+        BlockPos targetPos = BlockPos.ofFloored(x, y, z);
         if (!targetWorld.getWorldBorder().contains(targetPos))
             return fail("Warp destination is outside the world border.");
         if (!targetWorld.getBlockState(targetPos.down()).isSolidBlock(targetWorld, targetPos.down())
                 || !targetWorld.getBlockState(targetPos).isAir()
                 || !targetWorld.getBlockState(targetPos.up()).isAir()) {
-            return fail("Warp destination is not a safe two-block landing space.");
+            return fail("Warp destination is not a safe two-block landing space. Re-record it at a clear standing position.");
         }
 
-        player.teleport(targetWorld, warp.x(), warp.y(), warp.z(), Set.of(), warp.yaw(), warp.pitch());
-        return new WarpResult(true, "Warped to " + warp.displayName()
-                + (warp.description().isBlank() ? "." : ": " + warp.description()));
+        player.teleport(targetWorld, x, y, z, Set.of(), yaw, pitch);
+        return new WarpResult(true, "Warped to " + displayName
+                + (description.isBlank() ? "." : ": " + description));
     }
 
     private static WarpResult fail(String message) {
