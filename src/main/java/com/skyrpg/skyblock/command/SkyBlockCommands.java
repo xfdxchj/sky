@@ -28,6 +28,8 @@ import com.skyrpg.skyblock.region.RegionRegistry;
 import com.skyrpg.skyblock.warp.WarpDefinition;
 import com.skyrpg.skyblock.warp.WarpManager;
 import com.skyrpg.skyblock.warp.WarpRegistry;
+import com.skyrpg.skyblock.warp.IntegratedWarpData;
+import com.skyrpg.skyblock.world.SkyBlockWorldResolver;
 import com.skyrpg.skyblock.npc.NpcDefinition;
 import com.skyrpg.skyblock.npc.NpcManager;
 import com.skyrpg.skyblock.npc.NpcRegistry;
@@ -568,15 +570,63 @@ public final class SkyBlockCommands {
                         .then(literal("list").executes(context -> {
                             var player = context.getSource().getPlayerOrThrow();
                             var profile = ProfileManager.get(player);
-                            context.getSource().sendFeedback(() -> Text.literal("Registered warps: " + WarpRegistry.all().size()), false);
+                            var recorded = IntegratedWarpData.get(player.getServer()).all();
+                            context.getSource().sendFeedback(() -> Text.literal("Configured warps: "
+                                    + WarpRegistry.all().size() + " definitions + " + recorded.size() + " recorded points"), false);
                             for (WarpDefinition warp : WarpRegistry.all()) {
                                 boolean unlocked = warp.requiredRegionId().isBlank()
                                         || profile.hasDiscoveredRegion(warp.requiredRegionId());
+                                boolean hasRecorded = IntegratedWarpData.get(player.getServer()).get(warp.id()).isPresent();
                                 context.getSource().sendFeedback(() -> Text.literal(warp.id() + " | " + warp.displayName()
+                                        + " | " + (hasRecorded ? "Measured point saved" : warp.enabled() ? "No measured point" : "Disabled")
                                         + " | " + (unlocked ? "Unlocked" : "Locked: discover " + warp.requiredRegionId())), false);
+                            }
+                            for (var point : recorded) {
+                                context.getSource().sendFeedback(() -> Text.literal(point.id() + " | " + point.name()
+                                        + " | " + String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f", point.x(), point.y(), point.z())
+                                        + " | saved"), false);
                             }
                             return 1;
                         }))
+                        .then(literal("set").requires(source -> source.hasPermissionLevel(2))
+                                .then(argument("warpId", StringArgumentType.word())
+                                        .then(argument("displayName", StringArgumentType.greedyString()).executes(context -> {
+                                            var player = context.getSource().getPlayerOrThrow();
+                                            if (!SkyBlockWorldResolver.isSkyBlockWorld(player.getServerWorld())) {
+                                                context.getSource().sendError(Text.literal("Mark this Overworld first with /skyblock hub enable-world."));
+                                                return 0;
+                                            }
+                                            var pos = player.getBlockPos();
+                                            var world = player.getServerWorld();
+                                            if (!world.getBlockState(pos.down()).isSolidBlock(world, pos.down())
+                                                    || !world.getBlockState(pos).isAir()
+                                                    || !world.getBlockState(pos.up()).isAir()) {
+                                                context.getSource().sendError(Text.literal("Stand in a safe position with a solid floor and two clear blocks above."));
+                                                return 0;
+                                            }
+                                            String id = StringArgumentType.getString(context, "warpId");
+                                            String name = StringArgumentType.getString(context, "displayName");
+                                            if (name.isBlank()) {
+                                                context.getSource().sendError(Text.literal("Display name cannot be blank."));
+                                                return 0;
+                                            }
+                                            IntegratedWarpData.get(player.getServer()).set(new IntegratedWarpData.Point(
+                                                    id, name, world.getRegistryKey().getValue().toString(),
+                                                    player.getX(), player.getY(), player.getZ(), player.getYaw(), player.getPitch()));
+                                            context.getSource().sendFeedback(() -> Text.literal("Saved measured warp '" + id + "' (" + name + ") at "
+                                                    + String.format(java.util.Locale.ROOT, "%.2f %.2f %.2f", player.getX(), player.getY(), player.getZ())), false);
+                                            return 1;
+                                        }))))
+                        .then(literal("remove").requires(source -> source.hasPermissionLevel(2))
+                                .then(argument("warpId", StringArgumentType.word()).executes(context -> {
+                                    String id = StringArgumentType.getString(context, "warpId");
+                                    if (!IntegratedWarpData.get(context.getSource().getServer()).remove(id)) {
+                                        context.getSource().sendError(Text.literal("No recorded warp point named '" + id + "'."));
+                                        return 0;
+                                    }
+                                    context.getSource().sendFeedback(() -> Text.literal("Removed recorded warp point '" + id + "'."), false);
+                                    return 1;
+                                })))
                         .then(argument("warpId", StringArgumentType.word()).executes(context -> {
                             var player = context.getSource().getPlayerOrThrow();
                             String id = StringArgumentType.getString(context, "warpId");
