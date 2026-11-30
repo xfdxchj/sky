@@ -3,6 +3,7 @@ package com.skyrpg.skyblock.warp;
 import net.minecraft.datafixer.DataFixTypes;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.NbtElement;
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.PersistentState;
@@ -57,7 +58,7 @@ public final class IntegratedWarpData extends PersistentState {
 
     private static IntegratedWarpData fromNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
         IntegratedWarpData data = new IntegratedWarpData();
-        NbtList list = nbt.getList("points", NbtCompound.COMPOUND_TYPE);
+        NbtList list = nbt.getList("points", NbtElement.COMPOUND_TYPE);
         for (int i = 0; i < list.size(); i++) {
             NbtCompound entry = list.getCompound(i);
             try {
