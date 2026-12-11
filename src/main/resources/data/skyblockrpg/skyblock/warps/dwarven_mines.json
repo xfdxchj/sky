@@ -1,0 +1,13 @@
+{
+  "id": "dwarven_mines",
+  "name": "Dwarven Mines",
+  "dimension": "minecraft:overworld",
+  "x": 29970.0,
+  "y": 200.0,
+  "z": 9880.0,
+  "yaw": 0,
+  "pitch": 0,
+  "enabled": true,
+  "required_region_id": "",
+  "description": "Dwarven Mines warp (integrated world)."
+}

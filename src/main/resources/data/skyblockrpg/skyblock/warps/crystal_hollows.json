@@ -1,0 +1,13 @@
+{
+  "id": "crystal_hollows",
+  "name": "Crystal Hollows",
+  "dimension": "minecraft:overworld",
+  "x": 40514.0,
+  "y": 106.0,
+  "z": 10514.0,
+  "yaw": 0,
+  "pitch": 0,
+  "enabled": true,
+  "required_region_id": "",
+  "description": "Crystal Hollows warp (integrated world)."
+}

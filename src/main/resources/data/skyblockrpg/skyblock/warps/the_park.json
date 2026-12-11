@@ -1,0 +1,13 @@
+{
+  "id": "the_park",
+  "name": "The Park",
+  "dimension": "minecraft:overworld",
+  "x": 9725.0,
+  "y": 82.0,
+  "z": 19987.0,
+  "yaw": 0,
+  "pitch": 0,
+  "enabled": true,
+  "required_region_id": "",
+  "description": "The Park warp (integrated world)."
+}

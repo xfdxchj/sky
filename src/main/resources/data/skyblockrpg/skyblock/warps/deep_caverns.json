@@ -1,0 +1,13 @@
+{
+  "id": "deep_caverns",
+  "name": "Deep Caverns",
+  "dimension": "minecraft:overworld",
+  "x": 20003.0,
+  "y": 157.0,
+  "z": 10083.0,
+  "yaw": 0,
+  "pitch": 0,
+  "enabled": true,
+  "required_region_id": "",
+  "description": "Deep Caverns warp (integrated world)."
+}

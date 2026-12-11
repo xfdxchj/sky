@@ -1,0 +1,13 @@
+{
+  "id": "the_end",
+  "name": "The End",
+  "dimension": "minecraft:overworld",
+  "x": 29503.0,
+  "y": 101.0,
+  "z": 19726.0,
+  "yaw": 0,
+  "pitch": 0,
+  "enabled": true,
+  "required_region_id": "",
+  "description": "The End warp (integrated world)."
+}

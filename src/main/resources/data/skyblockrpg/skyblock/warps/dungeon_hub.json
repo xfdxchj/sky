@@ -1,0 +1,13 @@
+{
+  "id": "dungeon_hub",
+  "name": "Dungeon Hub",
+  "dimension": "minecraft:overworld",
+  "x": 19970.0,
+  "y": 121.0,
+  "z": 30000.0,
+  "yaw": 0,
+  "pitch": 0,
+  "enabled": true,
+  "required_region_id": "",
+  "description": "Dungeon Hub warp (integrated world)."
+}

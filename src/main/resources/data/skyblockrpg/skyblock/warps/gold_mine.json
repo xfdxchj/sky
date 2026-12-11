@@ -1,0 +1,13 @@
+{
+  "id": "gold_mine",
+  "name": "Gold Mine",
+  "dimension": "minecraft:overworld",
+  "x": 9986.5,
+  "y": 74.0,
+  "z": 9714.5,
+  "yaw": 0,
+  "pitch": 0,
+  "enabled": true,
+  "required_region_id": "",
+  "description": "Gold Mine warp (integrated world)."
+}

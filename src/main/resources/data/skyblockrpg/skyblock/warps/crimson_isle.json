@@ -1,0 +1,13 @@
+{
+  "id": "crimson_isle",
+  "name": "Crimson Isle",
+  "dimension": "minecraft:the_nether",
+  "x": 39640.0,
+  "y": 80.0,
+  "z": 19577.0,
+  "yaw": 0,
+  "pitch": 0,
+  "enabled": true,
+  "required_region_id": "",
+  "description": "Crimson Isle warp (integrated world, nether dimension)."
+}

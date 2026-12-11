@@ -1,0 +1,13 @@
+{
+  "id": "farming_islands",
+  "name": "Farming Islands",
+  "dimension": "minecraft:overworld",
+  "x": 10113.0,
+  "y": 71.0,
+  "z": 29794.0,
+  "yaw": 0,
+  "pitch": 0,
+  "enabled": true,
+  "required_region_id": "",
+  "description": "Farming Islands warp (integrated world)."
+}

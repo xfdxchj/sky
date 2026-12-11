@@ -1,0 +1,13 @@
+{
+  "id": "spiders_den",
+  "name": "Spider's Den",
+  "dimension": "minecraft:overworld",
+  "x": 19800.0,
+  "y": 83.0,
+  "z": 19769.0,
+  "yaw": 0,
+  "pitch": 0,
+  "enabled": true,
+  "required_region_id": "",
+  "description": "Spider's Den warp (integrated world)."
+}
